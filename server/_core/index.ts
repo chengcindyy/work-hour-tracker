@@ -7,27 +7,29 @@ import path from "path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerChatRoutes } from "./chat";
+import { registerReminderRoutes } from "./reminderRoutes";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { ensureDevUser } from "./seedDevUser.js";
 import { ensureDefaultWorkersForExistingUsers } from "./seedDefaultWorkers";
 import { startPushReminderScheduler } from "./pushScheduler";
 import { isPushConfigured } from "./pushService";
+import { isQStashReminderConfigured } from "./reminderJobs";
 import { serveStatic } from "./serveStatic";
 
-function isPortAvailable(port: number): Promise<boolean> {
+function isPortAvailable(port: number, host: string): Promise<boolean> {
   return new Promise(resolve => {
     const server = net.createServer();
-    server.listen(port, () => {
+    server.listen({ port, host }, () => {
       server.close(() => resolve(true));
     });
     server.on("error", () => resolve(false));
   });
 }
 
-async function findAvailablePort(startPort: number = 3000): Promise<number> {
+async function findAvailablePort(startPort: number, host: string): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) {
+    if (await isPortAvailable(port, host)) {
       return port;
     }
   }
@@ -64,6 +66,7 @@ async function startServer() {
 
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+  registerReminderRoutes(app);
   // Chat API with streaming and tool calling
   registerChatRoutes(app);
   // tRPC API
@@ -74,8 +77,9 @@ async function startServer() {
       createContext,
     })
   );
+  const host = process.env.HOST || "0.0.0.0";
   const preferredPort = parseInt(process.env.PORT || "3000");
-  const port = await findAvailablePort(preferredPort);
+  const port = await findAvailablePort(preferredPort, host);
 
   // use Vite for non-production (default) and static files for production
   if (process.env.NODE_ENV === "production") {
@@ -89,10 +93,14 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}/`);
+  server.listen(port, host, () => {
+    console.log(`Server running on http://localhost:${port}/ (bound to ${host})`);
     if (isPushConfigured()) {
-      startPushReminderScheduler();
+      if (isQStashReminderConfigured()) {
+        console.log("[Push] QStash reminder scheduling enabled");
+      } else {
+        startPushReminderScheduler();
+      }
     } else {
       console.log("[Push] VAPID keys not set, push reminders disabled");
     }

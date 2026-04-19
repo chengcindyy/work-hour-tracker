@@ -41,7 +41,35 @@ import {
 } from "./db";
 import { getSettlementPeriods } from "./_core/settlementUtils";
 import { ENV } from "./_core/env";
+import {
+  buildAppOrigin,
+  cancelReminderJob,
+  isQStashReminderConfigured,
+  isLoopbackAppOrigin,
+  publishReminderJob,
+} from "./_core/reminderJobs";
 import { TRPCError } from "@trpc/server";
+
+function toPublicNotificationSettings(
+  settings:
+    | {
+        isEnabled: boolean;
+        reminderTime: string;
+        reminderDays: string;
+        createdAt: Date;
+        updatedAt: Date;
+      }
+    | undefined
+) {
+  if (!settings) return undefined;
+  return {
+    isEnabled: settings.isEnabled,
+    reminderTime: settings.reminderTime,
+    reminderDays: settings.reminderDays,
+    createdAt: settings.createdAt,
+    updatedAt: settings.updatedAt,
+  };
+}
 
 export const appRouter = router({
   system: systemRouter,
@@ -683,7 +711,7 @@ export const appRouter = router({
   // ============ 推播通知設定 ============
   notifications: router({
     getSettings: protectedProcedure.query(({ ctx }) => {
-      return getNotificationSettings(ctx.user.id);
+      return getNotificationSettings(ctx.user.id).then(toPublicNotificationSettings);
     }),
 
     getVapidPublicKey: protectedProcedure.query(() => {
@@ -712,13 +740,66 @@ export const appRouter = router({
           reminderDays: z.array(z.number().min(0).max(6)),
         })
       )
-      .mutation(({ ctx, input }) => {
-        return upsertNotificationSettings(
-          ctx.user.id,
-          input.isEnabled,
-          input.reminderTime,
-          input.reminderDays
-        );
+      .mutation(async ({ ctx, input }) => {
+        const appOrigin = buildAppOrigin({
+          protocol: ctx.req.protocol,
+          host: ctx.req.get("host"),
+        });
+        const existing = await getNotificationSettings(ctx.user.id);
+        const shouldUseQStash =
+          isQStashReminderConfigured() &&
+          !isLoopbackAppOrigin(appOrigin) &&
+          Boolean(ENV.vapidPublicKey && ENV.vapidPrivateKey) &&
+          input.isEnabled &&
+          input.reminderDays.length > 0;
+
+        let nextSchedule:
+          | {
+              messageId: string;
+              scheduleToken: string;
+            }
+          | null = null;
+
+        try {
+          if (shouldUseQStash) {
+            nextSchedule = await publishReminderJob({
+              appOrigin,
+              userId: ctx.user.id,
+              reminderTime: input.reminderTime,
+              reminderDays: input.reminderDays,
+            });
+          }
+
+          const saved = await upsertNotificationSettings(
+            ctx.user.id,
+            input.isEnabled,
+            input.reminderTime,
+            input.reminderDays,
+            {
+              reminderJobId: nextSchedule?.messageId ?? null,
+              reminderScheduleToken: nextSchedule?.scheduleToken ?? null,
+            }
+          );
+
+          if (existing?.reminderJobId && existing.reminderJobId !== nextSchedule?.messageId) {
+            try {
+              await cancelReminderJob(existing.reminderJobId);
+            } catch (cancelError) {
+              console.warn("[Push] Failed to cancel previous reminder job", cancelError);
+            }
+          }
+
+          return toPublicNotificationSettings(saved);
+        } catch (error) {
+          if (nextSchedule?.messageId) {
+            try {
+              await cancelReminderJob(nextSchedule.messageId);
+            } catch (cancelError) {
+              console.warn("[Push] Failed to roll back reminder job", cancelError);
+            }
+          }
+          throw error;
+        }
       }),
 
   }),

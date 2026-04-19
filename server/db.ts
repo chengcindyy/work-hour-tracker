@@ -1163,6 +1163,35 @@ export async function getNotificationSettings(userId: number): Promise<Notificat
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function replaceReminderScheduleState(
+  userId: number,
+  expectedToken: string,
+  next: {
+    reminderJobId: string | null;
+    reminderScheduleToken: string | null;
+  }
+): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db
+    .update(notificationSettings)
+    .set({
+      reminderJobId: next.reminderJobId,
+      reminderScheduleToken: next.reminderScheduleToken,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(notificationSettings.userId, userId),
+        eq(notificationSettings.reminderScheduleToken, expectedToken)
+      )
+    )
+    .returning({ id: notificationSettings.id });
+
+  return result.length > 0;
+}
+
 function parseStoredUiLocale(raw: string): UserPreferenceUiLocale {
   return (USER_PREFERENCE_UI_LOCALES as readonly string[]).includes(raw)
     ? (raw as UserPreferenceUiLocale)
@@ -1269,27 +1298,42 @@ export async function upsertNotificationSettings(
   userId: number,
   isEnabled: boolean,
   reminderTime: string,
-  reminderDays: number[]
+  reminderDays: number[],
+  scheduleState: {
+    reminderJobId?: string | null;
+    reminderScheduleToken?: string | null;
+  } = {}
 ): Promise<NotificationSetting> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
   const existing = await getNotificationSettings(userId);
   
-  if (existing) {
-    const result = await db
-      .update(notificationSettings)
-      .set({
-        isEnabled,
-        reminderTime,
-        reminderDays: JSON.stringify(reminderDays),
-      })
-      .where(eq(notificationSettings.userId, userId))
-      .returning();
-    
-    if (!result[0]) throw new Error("Failed to update notification settings");
-    return result[0];
-  } else {
+  try {
+    if (existing) {
+      const result = await db
+        .update(notificationSettings)
+        .set({
+          isEnabled,
+          reminderTime,
+          reminderDays: JSON.stringify(reminderDays),
+          reminderJobId:
+            scheduleState.reminderJobId !== undefined
+              ? scheduleState.reminderJobId
+              : existing.reminderJobId,
+          reminderScheduleToken:
+            scheduleState.reminderScheduleToken !== undefined
+              ? scheduleState.reminderScheduleToken
+              : existing.reminderScheduleToken,
+          updatedAt: new Date(),
+        })
+        .where(eq(notificationSettings.userId, userId))
+        .returning();
+
+      if (!result[0]) throw new Error("Failed to update notification settings");
+      return result[0];
+    }
+
     const result = await db
       .insert(notificationSettings)
       .values({
@@ -1297,11 +1341,15 @@ export async function upsertNotificationSettings(
         isEnabled,
         reminderTime,
         reminderDays: JSON.stringify(reminderDays),
+        reminderJobId: scheduleState.reminderJobId ?? null,
+        reminderScheduleToken: scheduleState.reminderScheduleToken ?? null,
       })
       .returning();
-    
+
     if (!result[0]) throw new Error("Failed to create notification settings");
     return result[0];
+  } catch (error) {
+    throw error;
   }
 }
 
@@ -1312,32 +1360,36 @@ export async function savePushSubscription(
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const existing = await db
-    .select()
-    .from(pushSubscriptions)
-    .where(
-      and(
-        eq(pushSubscriptions.userId, userId),
-        eq(pushSubscriptions.endpoint, subscription.endpoint)
+  try {
+    const existing = await db
+      .select()
+      .from(pushSubscriptions)
+      .where(
+        and(
+          eq(pushSubscriptions.userId, userId),
+          eq(pushSubscriptions.endpoint, subscription.endpoint)
+        )
       )
-    )
-    .limit(1);
+      .limit(1);
 
-  if (existing.length > 0) {
-    await db
-      .update(pushSubscriptions)
-      .set({
+    if (existing.length > 0) {
+      await db
+        .update(pushSubscriptions)
+        .set({
+          p256dh: subscription.keys.p256dh,
+          auth: subscription.keys.auth,
+        })
+        .where(eq(pushSubscriptions.id, existing[0].id));
+    } else {
+      await db.insert(pushSubscriptions).values({
+        userId,
+        endpoint: subscription.endpoint,
         p256dh: subscription.keys.p256dh,
         auth: subscription.keys.auth,
-      })
-      .where(eq(pushSubscriptions.id, existing[0].id));
-  } else {
-    await db.insert(pushSubscriptions).values({
-      userId,
-      endpoint: subscription.endpoint,
-      p256dh: subscription.keys.p256dh,
-      auth: subscription.keys.auth,
-    });
+      });
+    }
+  } catch (error) {
+    throw error;
   }
 }
 
@@ -1357,6 +1409,23 @@ export async function getPushSubscriptionsByUserId(
     p256dh: r.p256dh,
     auth: r.auth,
   }));
+}
+
+export async function deletePushSubscriptionByEndpoint(
+  userId: number,
+  endpoint: string
+): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db
+    .delete(pushSubscriptions)
+    .where(
+      and(
+        eq(pushSubscriptions.userId, userId),
+        eq(pushSubscriptions.endpoint, endpoint)
+      )
+    );
 }
 
 /** 取得當前應發送提醒的使用者（isEnabled、reminderTime、reminderDays 符合） */

@@ -1,6 +1,9 @@
 import webPush from "web-push";
 import { ENV } from "./env";
-import { getPushSubscriptionsByUserId } from "../db";
+import {
+  deletePushSubscriptionByEndpoint,
+  getPushSubscriptionsByUserId,
+} from "../db";
 
 const TITLE = "工時登記系統";
 
@@ -14,6 +17,17 @@ const REMINDER_MESSAGES = [
 
 export function isPushConfigured(): boolean {
   return !!(ENV.vapidPublicKey && ENV.vapidPrivateKey);
+}
+
+function isExpiredSubscriptionError(error: unknown): error is { statusCode: number } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error &&
+    (error as { statusCode?: unknown }).statusCode !== undefined &&
+    ((error as { statusCode: unknown }).statusCode === 404 ||
+      (error as { statusCode: unknown }).statusCode === 410)
+  );
 }
 
 export async function sendPushToUser(
@@ -64,6 +78,14 @@ export async function sendPushToUser(
       );
       sent++;
     } catch (err) {
+      if (isExpiredSubscriptionError(err)) {
+        try {
+          // 404/410 means the push provider no longer recognizes this subscription.
+          await deletePushSubscriptionByEndpoint(userId, sub.endpoint);
+        } catch (cleanupError) {
+          console.warn("[Push] Failed to delete expired subscription", userId, cleanupError);
+        }
+      }
       console.warn("[Push] Failed to send to user", userId, err);
       failed++;
     }

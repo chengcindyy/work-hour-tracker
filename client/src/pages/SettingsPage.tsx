@@ -164,7 +164,14 @@ export default function SettingsPage() {
       return false;
     }
     try {
-      const reg = await navigator.serviceWorker.ready;
+      const existingRegistration =
+        await navigator.serviceWorker.getRegistration();
+      const ensuredRegistration =
+        existingRegistration ??
+        (await navigator.serviceWorker.register("/sw.js"));
+      const reg = ensuredRegistration.active
+        ? ensuredRegistration
+        : await navigator.serviceWorker.ready;
       const applicationServerKey =
         urlBase64ToUint8Array(vapidData.publicKey) as BufferSource;
       const sub = await reg.pushManager.subscribe({

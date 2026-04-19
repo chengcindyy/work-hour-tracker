@@ -12,7 +12,10 @@ export const publicProcedure = t.procedure;
 
 const requireUser = t.middleware(async opts => {
   const { ctx, next } = opts;
+  const path = (opts as { path?: string }).path;
 
+  if (path === "notifications.savePushSubscription") {
+  }
   if (!ctx.user) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }

@@ -146,6 +146,8 @@ export const notificationSettings = pgTable("notificationSettings", {
   isEnabled: boolean("isEnabled").default(true).notNull(), // 是否啟用推播
   reminderTime: varchar("reminderTime", { length: 5 }).notNull(), // 提醒時間（HH:mm 格式）
   reminderDays: varchar("reminderDays", { length: 255 }).notNull(), // 提醒日期（JSON 格式：[0,1,2,3,4,5,6] 表示周日到周六）
+  reminderJobId: text("reminderJobId"), // QStash 訊息 id，方便取消舊排程
+  reminderScheduleToken: varchar("reminderScheduleToken", { length: 128 }), // 避免舊 job 回打後重複送推播
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });

@@ -15,4 +15,12 @@ export const ENV = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
   /** VAPID 私鑰，用於後端 web-push 發送 */
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
+  /** QStash bearer token，用於建立/取消延遲提醒任務 */
+  qstashToken: process.env.QSTASH_TOKEN ?? "",
+  /** QStash API base URL */
+  qstashBaseUrl: process.env.QSTASH_BASE_URL ?? "https://qstash.upstash.io",
+  /** QStash 回打 internal endpoint 時附帶的 bearer token */
+  reminderWebhookToken: process.env.REMINDER_WEBHOOK_TOKEN ?? "",
+  /** 提醒時間與排程使用的 IANA 時區 */
+  timeZone: process.env.TZ ?? "America/Los_Angeles",
 };
