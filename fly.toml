@@ -2,6 +2,9 @@
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
+# Machine count is not set here. Use `fly scale count 1 -g app` for one VM; CI uses
+# `fly deploy --ha=false` so deploys do not add a standby machine.
+#
 
 app = 'work-hour-tracker'
 primary_region = 'ord'
