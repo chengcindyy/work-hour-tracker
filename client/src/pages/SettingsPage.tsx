@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useUpdateAvailable } from "@/hooks/useUpdateAvailable";
-import { formatWorkDateSlash } from "@/lib/vancouverTime";
+import { formatUtcOffsetLabel, timeZoneCityI18nKey, USER_TIMEZONE_GROUPS, type UserTimeZone } from "@shared/timeZones";
+import { useAppTime } from "@/hooks/useAppTime";
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
 import {
@@ -35,6 +36,8 @@ import {
 } from "@/components/ui/collapsible";
 import {
   Select,
+  SelectGroup,
+  SelectLabel,
   SelectContent,
   SelectItem,
   SelectTrigger,
@@ -43,7 +46,8 @@ import {
 
 export default function SettingsPage() {
   const { t, i18n } = useTranslation();
-  const { applyFromServer, currencyCode: displayCurrencyCode } = useAppPreferences();
+  const { applyFromServer, currencyCode: displayCurrencyCode, timeZone: displayTimeZone } = useAppPreferences();
+  const appTime = useAppTime();
   const daysOfWeek = useMemo(
     () =>
       [0, 1, 2, 3, 4, 5, 6].map((value) => ({
@@ -77,6 +81,7 @@ export default function SettingsPage() {
       applyFromServer({
         uiLocale: (data.uiLocale === "en" ? "en" : "zh-TW") as AppLocale,
         currencyCode: data.currencyCode,
+        timeZone: data.timeZone,
       });
       void utils.userPreferences.get.invalidate();
       toast.success(t("settings.toastPreferencesSaved"));
@@ -263,7 +268,7 @@ export default function SettingsPage() {
       csv += `${t("settings.exportCsvHeader")}\n`;
 
       workRecords.forEach((record) => {
-        const workDate = formatWorkDateSlash(record.workDate as string);
+        const workDate = appTime.formatWorkDateSlash(record.workDate as string);
         const cashTips = parseFloat((record as any).cashTips as any) || 0;
         const cardTips = parseFloat((record as any).cardTips as any) || 0;
         const rec = record as typeof record & {
@@ -290,7 +295,7 @@ export default function SettingsPage() {
       const link = document.createElement("a");
       const url = URL.createObjectURL(blob);
       link.setAttribute("href", url);
-      link.setAttribute("download", `work-records-${new Date().toISOString().split("T")[0]}.csv`);
+      link.setAttribute("download", `work-records-${appTime.todayYmdForExport()}.csv`);
       link.click();
       toast.success(t("settings.toastExported"));
     } catch {
@@ -590,6 +595,38 @@ export default function SettingsPage() {
             <div className="border-t px-4 pt-4 pb-4 space-y-5">
               <p className="text-sm text-muted-foreground">{t("settings.languageHint")}</p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <Label htmlFor="settings-timezone" className="text-sm text-muted-foreground shrink-0">
+                  {t("settings.timeZoneLabel")}
+                </Label>
+                <Select
+                  value={userPrefs?.timeZone ?? displayTimeZone}
+                  disabled={userPrefsLoading || updateUserPrefsMutation.isPending}
+                  onValueChange={(v) => {
+                    void updateUserPrefsMutation.mutateAsync({
+                      timeZone: v as UserTimeZone,
+                    });
+                  }}
+                >
+                  <SelectTrigger id="settings-timezone" className="w-full sm:w-[280px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {USER_TIMEZONE_GROUPS.map((group) => (
+                      <SelectGroup key={group.groupKey}>
+                        <SelectLabel>{t(`settings.timezone.group.${group.groupKey}`)}</SelectLabel>
+                        {group.zones.map((zone) => (
+                          <SelectItem key={zone} value={zone}>
+                            {t(`settings.timezone.city.${timeZoneCityI18nKey(zone)}`)}{" "}
+                            {formatUtcOffsetLabel(zone)}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-muted-foreground">{t("settings.timeZoneHint")}</p>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 border-t border-border/60">
                 <Label htmlFor="settings-lang" className="text-sm text-muted-foreground shrink-0">
                   {t("language.label")}
                 </Label>

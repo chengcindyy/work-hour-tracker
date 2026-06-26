@@ -18,7 +18,7 @@
     "db:migrate-add-settlement": "node scripts/run-add-settlement-migration.mjs",
     "db:migrate-add-push-subscriptions": "node scripts/run-add-push-subscriptions-migration.mjs",
     "db:migrate-add-default-worker-preference": "node scripts/run-add-default-worker-preference-migration.mjs",
-    "db:migrate-add-qstash-reminder-state": "node scripts/run-add-qstash-reminder-state-migration.mjs",
+    "db:migrate-add-user-preference-timezone": "node scripts/run-add-user-preference-timezone-migration.mjs",
     "generate-vapid": "node scripts/generate-vapid-keys.mjs",
     "generate-icons": "node scripts/generate-icons.mjs"
   },

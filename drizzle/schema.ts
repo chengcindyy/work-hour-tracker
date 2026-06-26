@@ -183,6 +183,8 @@ export const userPreferences = pgTable("userPreferences", {
     .references(() => users.id, { onDelete: "cascade" }),
   uiLocale: varchar("uiLocale", { length: 16 }).notNull().default("zh-TW"),
   currencyCode: varchar("currencyCode", { length: 8 }).notNull().default("CAD"),
+  /** IANA 時區：業務日曆與推播排程 */
+  timeZone: varchar("timeZone", { length: 64 }).notNull().default("America/Vancouver"),
   defaultWorkerId: integer("defaultWorkerId").references(() => workers.id, {
     onDelete: "set null",
   }),

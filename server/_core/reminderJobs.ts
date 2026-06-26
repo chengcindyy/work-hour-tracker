@@ -1,5 +1,6 @@
 import axios from "axios";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
+import { DEFAULT_USER_TIME_ZONE } from "@shared/timeZones";
 import { ENV } from "./env";
 
 export type ReminderScheduleResult = {
@@ -51,6 +52,7 @@ function normalizeReminderDays(reminderDays: number[]): number[] {
 export function computeNextReminderAt(input: {
   reminderTime: string;
   reminderDays: number[];
+  timeZone?: string;
   from?: Date;
 }): Date | null {
   const reminderDays = normalizeReminderDays(input.reminderDays);
@@ -68,8 +70,9 @@ export function computeNextReminderAt(input: {
     return null;
   }
 
+  const timeZone = input.timeZone ?? DEFAULT_USER_TIME_ZONE;
   const baseline = input.from ?? new Date();
-  const zonedBaseline = toZonedTime(baseline, ENV.timeZone);
+  const zonedBaseline = toZonedTime(baseline, timeZone);
 
   for (let offset = 0; offset < 14; offset++) {
     const candidate = new Date(zonedBaseline.getTime());
@@ -79,7 +82,7 @@ export function computeNextReminderAt(input: {
     if (!reminderDays.includes(candidate.getDay())) continue;
     if (candidate <= zonedBaseline) continue;
 
-    return fromZonedTime(candidate, ENV.timeZone);
+    return fromZonedTime(candidate, timeZone);
   }
 
   return null;
@@ -90,6 +93,7 @@ export async function publishReminderJob(input: {
   userId: number;
   reminderTime: string;
   reminderDays: number[];
+  timeZone: string;
   from?: Date;
 }): Promise<ReminderScheduleResult | null> {
   if (!isQStashReminderConfigured()) return null;
@@ -97,6 +101,7 @@ export async function publishReminderJob(input: {
   const scheduledFor = computeNextReminderAt({
     reminderTime: input.reminderTime,
     reminderDays: input.reminderDays,
+    timeZone: input.timeZone,
     from: input.from,
   });
   if (!scheduledFor) return null;

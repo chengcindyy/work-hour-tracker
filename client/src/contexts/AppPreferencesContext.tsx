@@ -6,12 +6,20 @@ import {
   formatAppCurrency,
 } from "@/lib/money";
 import type { AppLocale } from "@/i18n/config";
+import {
+  DEFAULT_USER_TIME_ZONE,
+  type UserTimeZone,
+} from "@shared/timeZones";
 
-type ApplyPayload = { uiLocale: AppLocale; currencyCode: string };
+type ApplyPayload = {
+  uiLocale: AppLocale;
+  currencyCode: string;
+  timeZone: UserTimeZone;
+};
 
 type AppPreferencesContextValue = {
-  /** 目前用於格式化的 ISO 幣別代碼 */
   currencyCode: string;
+  timeZone: UserTimeZone;
   formatMoney: (value: number) => string;
   applyFromServer: (p: ApplyPayload) => void;
 };
@@ -39,11 +47,13 @@ export function AppPreferencesProvider({
   const [currencyCode, setCurrencyCode] = useState<string>(
     DEFAULT_DISPLAY_CURRENCY
   );
+  const [timeZone, setTimeZone] = useState<UserTimeZone>(DEFAULT_USER_TIME_ZONE);
 
   const applyFromServer = useCallback(
     (p: ApplyPayload) => {
       void i18n.changeLanguage(p.uiLocale);
       setCurrencyCode(p.currencyCode);
+      setTimeZone(p.timeZone);
     },
     [i18n]
   );
@@ -51,6 +61,7 @@ export function AppPreferencesProvider({
   useEffect(() => {
     if (!user) {
       setCurrencyCode(DEFAULT_DISPLAY_CURRENCY);
+      setTimeZone(DEFAULT_USER_TIME_ZONE);
       return;
     }
     if (!prefsQuery.data) {
@@ -59,6 +70,7 @@ export function AppPreferencesProvider({
     applyFromServer({
       uiLocale: normalizeLocale(prefsQuery.data.uiLocale),
       currencyCode: prefsQuery.data.currencyCode,
+      timeZone: prefsQuery.data.timeZone,
     });
   }, [user, prefsQuery.data, applyFromServer]);
 
@@ -70,10 +82,11 @@ export function AppPreferencesProvider({
   const value = useMemo(
     () => ({
       currencyCode,
+      timeZone,
       formatMoney,
       applyFromServer,
     }),
-    [applyFromServer, currencyCode, formatMoney]
+    [applyFromServer, currencyCode, formatMoney, timeZone]
   );
 
   return (

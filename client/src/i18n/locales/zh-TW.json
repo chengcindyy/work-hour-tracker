@@ -127,14 +127,41 @@
   },
   "settings": {
     "title": "設定",
-    "languageSection": "介面語言與顯示幣別",
-    "languageHint": "與帳號同步，換裝置登入後會套用相同設定；日期與日曆隨語系切換。",
+    "languageSection": "介面語言、時區與顯示幣別",
+    "languageHint": "與帳號同步，換裝置登入後會套用相同設定。",
+    "timeZoneLabel": "時區",
+    "timeZoneHint": "工時日期、日曆與推播提醒皆依此時區運作。",
+    "timezone": {
+      "group": {
+        "canada": "加拿大",
+        "taiwan": "台灣",
+        "australia": "澳洲",
+        "newZealand": "紐西蘭"
+      },
+      "city": {
+        "America_Vancouver": "溫哥華",
+        "America_Edmonton": "愛德蒙頓",
+        "America_Winnipeg": "溫尼伯",
+        "America_Toronto": "多倫多",
+        "America_Halifax": "哈利法克斯",
+        "America_St_Johns": "聖約翰斯",
+        "Asia_Taipei": "台北",
+        "Australia_Perth": "伯斯",
+        "Australia_Darwin": "達爾文",
+        "Australia_Adelaide": "阿德萊德",
+        "Australia_Brisbane": "布里斯本",
+        "Australia_Sydney": "雪梨",
+        "Australia_Melbourne": "墨爾本",
+        "Pacific_Auckland": "奧克蘭"
+      }
+    },
     "currencyLabel": "金額顯示幣別",
     "currencyHint": "僅影響符號與格式，不做匯率換算；整份帳本語意上為同一幣別。",
     "currency": {
       "CAD": "CAD — 加拿大元",
       "TWD": "TWD — 新台幣",
-      "USD": "USD — 美元"
+      "USD": "USD — 美元",
+      "AUD": "AUD — 澳幣"
     },
     "toastPreferencesSaved": "顯示偏好已儲存。",
     "checkUpdateTitle": "檢查更新",
@@ -193,8 +220,8 @@
     "toastDefaultWorkerSaveFail": "儲存預設成員失敗",
     "toastSubscribeOk": "訂閱成功",
     "workersCollapsibleHint": "建立與選擇登記工時使用的成員。",
-    "languageCollapsibleHint": "介面語言與金額顯示幣別。",
-    "pushCollapsibleHint": "每日提醒與推播訂閱。",
+    "languageCollapsibleHint": "介面語言、時區與金額顯示幣別。",
+    "pushCollapsibleHint": "每日提醒與推播訂閱；提醒時間依帳號時區。",
     "exportCollapsibleHint": "將工時匯出為 CSV 備份。",
     "aboutCollapsibleHint": "應用程式說明與版本資訊。",
     "installCollapsibleHint": "加入主畫面以便快速開啟。",

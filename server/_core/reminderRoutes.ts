@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import {
   getNotificationSettings,
+  getUserPreferencesForUser,
   replaceReminderScheduleState,
 } from "../db";
 import { ENV } from "./env";
@@ -64,11 +65,13 @@ export function registerReminderRoutes(app: Express) {
     const nextBaseline = scheduledFor
       ? new Date(new Date(scheduledFor).getTime() + 1000)
       : new Date(Date.now() + 1000);
+    const prefs = await getUserPreferencesForUser(userId);
     const nextSchedule = await publishReminderJob({
       appOrigin,
       userId,
       reminderTime: settings.reminderTime,
       reminderDays,
+      timeZone: prefs.timeZone,
       from: nextBaseline,
     });
 

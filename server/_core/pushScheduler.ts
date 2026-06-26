@@ -1,4 +1,4 @@
-import { getUsersToNotifyForReminder } from "../db";
+import { getUsersDueForReminderNow } from "../db";
 import { sendPushToUser } from "./pushService";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
@@ -7,13 +7,8 @@ export function startPushReminderScheduler(): void {
   if (intervalId) return;
 
   intervalId = setInterval(async () => {
-    const now = new Date();
-    const hour = now.getHours();
-    const minute = now.getMinutes();
-    const dayOfWeek = now.getDay();
-
     try {
-      const userIds = await getUsersToNotifyForReminder(hour, minute, dayOfWeek);
+      const userIds = await getUsersDueForReminderNow();
       for (const userId of userIds) {
         await sendPushToUser(userId);
       }

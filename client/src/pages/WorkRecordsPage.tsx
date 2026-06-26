@@ -22,21 +22,11 @@ import {
 import { toast } from "sonner";
 import { Edit2, Trash2, Plus, Clock, Minus, ChevronDown, CalendarIcon } from "lucide-react";
 import { dateFnsLocaleForLng } from "@/i18n/dateLocale";
-import { useAppPreferences } from "@/contexts/AppPreferencesContext";
+import { useIsMobile } from "@/hooks/useMobile";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearch } from "wouter";
-import {
-  dateToYmdInVancouver,
-  formatPickerDateSlash,
-  formatWorkDateSlash,
-  formatWorkWeekdayLong,
-  getCalendarPartsInZone,
-  vancouverCurrentMonthPickerRange,
-  vancouverMonthPickerRangeOffset,
-  vancouverTodayYmd,
-  ymdToPickerDate,
-} from "@/lib/vancouverTime";
-import { useIsMobile } from "@/hooks/useMobile";
+import { useAppTime } from "@/hooks/useAppTime";
+import { useAppPreferences } from "@/contexts/AppPreferencesContext";
 import {
   Collapsible,
   CollapsibleContent,
@@ -51,43 +41,55 @@ import { Calendar } from "@/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
 
 export default function WorkRecordsPage() {
+  const appTime = useAppTime();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<any>(null);
   const [selectedShopId, setSelectedShopId] = useState<string>("");
   const [selectedServiceTypeId, setSelectedServiceTypeId] = useState<string>("");
   const [lineItems, setLineItems] = useState<{ serviceTypeId: string; hours: string }[]>([{ serviceTypeId: "", hours: "" }]);
   const [filterShopId, setFilterShopId] = useState<string>("");
-  const [dateRange, setDateRangeRaw] = useState<DateRange | undefined>(() =>
-    vancouverCurrentMonthPickerRange()
-  );
+  const [dateRange, setDateRangeRaw] = useState<DateRange | undefined>();
   const setDateRange = (val: DateRange | undefined) => {
-    const hadComplete = !!(dateRange?.from && dateRange?.to);
-    const sameFrom = dateRange?.from?.getTime() === val?.from?.getTime();
-    const diffTo = dateRange?.to?.getTime() !== val?.to?.getTime();
-    if (hadComplete && sameFrom && diffTo && val?.to) {
-      setDateRangeRaw({ from: val.to, to: undefined });
-    } else {
-      setDateRangeRaw(val);
-    }
+    setDateRangeRaw((prev) => {
+      const hadComplete = !!(prev?.from && prev?.to);
+      const sameFrom = prev?.from?.getTime() === val?.from?.getTime();
+      const diffTo = prev?.to?.getTime() !== val?.to?.getTime();
+      if (hadComplete && sameFrom && diffTo && val?.to) {
+        return { from: val.to, to: undefined };
+      }
+      return val;
+    });
   };
-  const vanMonthDefault = vancouverCurrentMonthPickerRange();
+
+  useEffect(() => {
+    setDateRangeRaw(appTime.currentMonthPickerRange());
+  }, [appTime.timeZone]);
+
+  const monthDefault = appTime.currentMonthPickerRange();
   const filterStartDate = dateRange?.from
-    ? dateToYmdInVancouver(dateRange.from)
-    : dateToYmdInVancouver(vanMonthDefault.from);
+    ? appTime.dateToYmd(dateRange.from)
+    : appTime.dateToYmd(monthDefault.from);
   const filterEndDate = dateRange?.to
-    ? dateToYmdInVancouver(dateRange.to)
+    ? appTime.dateToYmd(dateRange.to)
     : dateRange?.from
-      ? dateToYmdInVancouver(dateRange.from)
-      : dateToYmdInVancouver(vanMonthDefault.to);
+      ? appTime.dateToYmd(dateRange.from)
+      : appTime.dateToYmd(monthDefault.to);
 
   const [formData, setFormData] = useState({
-    workDate: vancouverTodayYmd(),
+    workDate: "",
     hours: "",
     serviceAmount: "",
     cashTips: "",
     cardTips: "",
     notes: "",
   });
+
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      workDate: prev.workDate || appTime.todayYmd(),
+    }));
+  }, [appTime.timeZone]);
 
   const { selectedWorkerId } = useWorkerSelection();
   const [, navigate] = useLocation();
@@ -140,24 +142,24 @@ export default function WorkRecordsPage() {
   const isCommissionShop = (selectedShop as any)?.payType === "commission";
 
   const setDateRangeThisYear = () => {
-    const y = getCalendarPartsInZone().year;
+    const y = appTime.getCalendarPartsInZone().year;
     setDateRange({
-      from: ymdToPickerDate(`${y}-01-01`),
-      to: ymdToPickerDate(`${y}-12-31`),
+      from: appTime.ymdToPickerDate(`${y}-01-01`),
+      to: appTime.ymdToPickerDate(`${y}-12-31`),
     });
   };
   const setDateRangeLastMonth = () => {
     const baseYmd = dateRange?.from
-      ? dateToYmdInVancouver(dateRange.from)
-      : vancouverTodayYmd();
-    const { from, to } = vancouverMonthPickerRangeOffset(baseYmd, -1);
+      ? appTime.dateToYmd(dateRange.from)
+      : appTime.todayYmd();
+    const { from, to } = appTime.monthPickerRangeOffset(baseYmd, -1);
     setDateRange({ from, to });
   };
   const setDateRangeNextMonth = () => {
     const baseYmd = dateRange?.from
-      ? dateToYmdInVancouver(dateRange.from)
-      : vancouverTodayYmd();
-    const { from, to } = vancouverMonthPickerRangeOffset(baseYmd, 1);
+      ? appTime.dateToYmd(dateRange.from)
+      : appTime.todayYmd();
+    const { from, to } = appTime.monthPickerRangeOffset(baseYmd, 1);
     setDateRange({ from, to });
   };
 
@@ -184,7 +186,7 @@ export default function WorkRecordsPage() {
         ]);
       }
       setFormData({
-        workDate: (record.workDate as string) || vancouverTodayYmd(),
+        workDate: (record.workDate as string) || appTime.todayYmd(),
         hours: record.hours != null ? parseFloat(record.hours as any).toString() : "",
         serviceAmount: hasServiceAmount ? parseFloat(record.serviceAmount as any).toString() : "",
         cashTips: parseFloat((record as any).cashTips as any)?.toString() ?? "0",
@@ -198,7 +200,7 @@ export default function WorkRecordsPage() {
       setSelectedServiceTypeId("");
       setLineItems([{ serviceTypeId: "", hours: "" }]);
       setFormData({
-        workDate: vancouverTodayYmd(),
+        workDate: appTime.todayYmd(),
         hours: "",
         serviceAmount: "",
         cashTips: "",
@@ -382,12 +384,12 @@ export default function WorkRecordsPage() {
                   {dateRange?.from ? (
                     dateRange.to ? (
                       dateRange.from.getTime() === dateRange.to.getTime() ? (
-                        formatPickerDateSlash(dateRange.from)
+                        appTime.formatPickerDateSlash(dateRange.from)
                       ) : (
-                        `${formatPickerDateSlash(dateRange.from)} - ${formatPickerDateSlash(dateRange.to)}`
+                        `${appTime.formatPickerDateSlash(dateRange.from)} - ${appTime.formatPickerDateSlash(dateRange.to)}`
                       )
                     ) : (
-                      formatPickerDateSlash(dateRange.from)
+                      appTime.formatPickerDateSlash(dateRange.from)
                     )
                   ) : (
                     t("records.pickDateRange")
@@ -398,6 +400,7 @@ export default function WorkRecordsPage() {
             <PopoverContent className="w-auto p-0" align="start">
               <Calendar
                 mode="range"
+                timeZone={appTime.timeZone}
                 selected={dateRange}
                 onSelect={setDateRange}
                 numberOfMonths={isMobile ? 1 : 2}
@@ -425,7 +428,7 @@ export default function WorkRecordsPage() {
             className="h-8 text-xs px-2.5"
             onClick={() => {
               setFilterShopId("");
-              setDateRange(vancouverCurrentMonthPickerRange());
+              setDateRange(appTime.currentMonthPickerRange());
             }}
           >
             {t("records.clearFilters")}
@@ -530,8 +533,8 @@ export default function WorkRecordsPage() {
                       </div>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {formatWorkDateSlash((record.workDate as string) || "")} ·{" "}
-                      {formatWorkWeekdayLong((record.workDate as string) || "")}
+                      {appTime.formatWorkDateSlash((record.workDate as string) || "")} ·{" "}
+                      {appTime.formatWorkWeekdayLong((record.workDate as string) || "")}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       {detailText}
@@ -588,7 +591,7 @@ export default function WorkRecordsPage() {
               onClick={() =>
                 workRecords && workRecords.length > 0
                   ? (setFilterShopId(""),
-                    setDateRange(vancouverCurrentMonthPickerRange()))
+                    setDateRange(appTime.currentMonthPickerRange()))
                   : handleOpenDialog()
               }
               className="mt-4 bg-primary text-primary-foreground hover:bg-primary/90"

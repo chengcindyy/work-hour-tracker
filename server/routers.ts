@@ -3,6 +3,7 @@ import {
   USER_PREFERENCE_CURRENCIES,
   USER_PREFERENCE_UI_LOCALES,
 } from "@shared/const";
+import { SUPPORTED_USER_TIME_ZONES } from "@shared/timeZones";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
@@ -48,6 +49,7 @@ import {
   isLoopbackAppOrigin,
   publishReminderJob,
 } from "./_core/reminderJobs";
+import { rescheduleUserPushReminders } from "./_core/rescheduleReminders";
 import { TRPCError } from "@trpc/server";
 
 function toPublicNotificationSettings(
@@ -609,13 +611,15 @@ export const appRouter = router({
           shopIds: z.array(z.number()).optional(),
         })
       )
-      .query(({ ctx, input }) => {
+      .query(async ({ ctx, input }) => {
+        const prefs = await getUserPreferencesForUser(ctx.user.id);
         return getTimelineStats(
           ctx.user.id,
           input.period,
           input.anchorDate,
           input.workerId,
-          input.shopIds
+          input.shopIds,
+          prefs.timeZone
         );
       }),
 
@@ -676,7 +680,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 帳號 UI 偏好（語言、顯示幣別）============
+  // ============ 帳號 UI 偏好（語言、時區、顯示幣別）============
   userPreferences: router({
     get: protectedProcedure.query(({ ctx }) => {
       return getUserPreferencesForUser(ctx.user.id);
@@ -688,15 +692,18 @@ export const appRouter = router({
           .object({
             uiLocale: z.enum(USER_PREFERENCE_UI_LOCALES).optional(),
             currencyCode: z.enum(USER_PREFERENCE_CURRENCIES).optional(),
+            timeZone: z.enum(SUPPORTED_USER_TIME_ZONES).optional(),
             defaultWorkerId: z.number().nullable().optional(),
           })
           .refine(
             (d) =>
               d.uiLocale !== undefined ||
               d.currencyCode !== undefined ||
+              d.timeZone !== undefined ||
               d.defaultWorkerId !== undefined,
             {
-              message: "至少需要指定 uiLocale、currencyCode 或 defaultWorkerId 其中一項",
+              message:
+                "至少需要指定 uiLocale、currencyCode、timeZone 或 defaultWorkerId 其中一項",
             }
           )
       )
@@ -704,7 +711,12 @@ export const appRouter = router({
         if (input.defaultWorkerId != null) {
           await assertWorkerBelongsToUser(input.defaultWorkerId, ctx.user.id);
         }
-        return updateUserPreferences(ctx.user.id, input);
+        const previous = await getUserPreferencesForUser(ctx.user.id);
+        const result = await updateUserPreferences(ctx.user.id, input);
+        if (input.timeZone !== undefined && input.timeZone !== previous.timeZone) {
+          await rescheduleUserPushReminders(ctx.user.id, ctx.req);
+        }
+        return result;
       }),
   }),
 
@@ -746,6 +758,7 @@ export const appRouter = router({
           host: ctx.req.get("host"),
         });
         const existing = await getNotificationSettings(ctx.user.id);
+        const prefs = await getUserPreferencesForUser(ctx.user.id);
         const shouldUseQStash =
           isQStashReminderConfigured() &&
           !isLoopbackAppOrigin(appOrigin) &&
@@ -767,6 +780,7 @@ export const appRouter = router({
               userId: ctx.user.id,
               reminderTime: input.reminderTime,
               reminderDays: input.reminderDays,
+              timeZone: prefs.timeZone,
             });
           }
 

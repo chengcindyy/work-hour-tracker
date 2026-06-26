@@ -22,37 +22,36 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { Download, ChevronDown, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/useMobile";
-import {
-  dateToYmdInVancouver,
-  formatPickerDateSlash,
-  getCalendarPartsInZone,
-  vancouverCurrentMonthPickerRange,
-} from "@/lib/vancouverTime";
+import { useAppTime } from "@/hooks/useAppTime";
 import type { DateRange } from "react-day-picker";
 import { dateFnsLocaleForLng } from "@/i18n/dateLocale";
 import { useAppPreferences } from "@/contexts/AppPreferencesContext";
 import { useTranslation } from "react-i18next";
 
 export default function StatsPage() {
-  const vanNow = getCalendarPartsInZone();
+  const appTime = useAppTime();
+  const zoneNow = appTime.getCalendarPartsInZone();
   const [viewMode, setViewMode] = useState<"monthly" | "settlement" | "dateRange">("monthly");
-  const [selectedYear, setSelectedYear] = useState(vanNow.year.toString());
-  const [selectedMonth, setSelectedMonth] = useState(vanNow.month.toString());
+  const [selectedYear, setSelectedYear] = useState(zoneNow.year.toString());
+  const [selectedMonth, setSelectedMonth] = useState(zoneNow.month.toString());
   const [selectedShopIds, setSelectedShopIds] = useState<number[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<{ startDate: string; endDate: string; label: string } | null>(null);
-  const [dateRange, setDateRangeRaw] = useState<DateRange | undefined>(() =>
-    vancouverCurrentMonthPickerRange()
-  );
+  const [dateRange, setDateRangeRaw] = useState<DateRange | undefined>();
   const setDateRange = (val: DateRange | undefined) => {
-    const hadComplete = !!(dateRange?.from && dateRange?.to);
-    const sameFrom = dateRange?.from?.getTime() === val?.from?.getTime();
-    const diffTo = dateRange?.to?.getTime() !== val?.to?.getTime();
-    if (hadComplete && sameFrom && diffTo && val?.to) {
-      setDateRangeRaw({ from: val.to, to: undefined });
-    } else {
-      setDateRangeRaw(val);
-    }
+    setDateRangeRaw((prev) => {
+      const hadComplete = !!(prev?.from && prev?.to);
+      const sameFrom = prev?.from?.getTime() === val?.from?.getTime();
+      const diffTo = prev?.to?.getTime() !== val?.to?.getTime();
+      if (hadComplete && sameFrom && diffTo && val?.to) {
+        return { from: val.to, to: undefined };
+      }
+      return val;
+    });
   };
+
+  useEffect(() => {
+    setDateRangeRaw(appTime.currentMonthPickerRange());
+  }, [appTime.timeZone]);
   const { selectedWorkerId } = useWorkerSelection();
   const isMobile = useIsMobile();
   const { t, i18n } = useTranslation();
@@ -101,12 +100,12 @@ export default function StatsPage() {
   );
 
   const dateRangeStartDate = dateRange?.from
-    ? dateToYmdInVancouver(dateRange.from)
+    ? appTime.dateToYmd(dateRange.from)
     : "";
   const dateRangeEndDate = dateRange?.to
-    ? dateToYmdInVancouver(dateRange.to)
+    ? appTime.dateToYmd(dateRange.to)
     : dateRange?.from
-      ? dateToYmdInVancouver(dateRange.from)
+      ? appTime.dateToYmd(dateRange.from)
       : "";
 
   const { data: dateRangeStats } = trpc.stats.byDateRange.useQuery(
@@ -211,7 +210,7 @@ export default function StatsPage() {
     }
   };
 
-  const years = Array.from({ length: 5 }, (_, i) => vanNow.year - i);
+  const years = Array.from({ length: 5 }, (_, i) => zoneNow.year - i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
   return (
@@ -291,9 +290,9 @@ export default function StatsPage() {
                       <span className="truncate">
                         {dateRange?.from ? (
                           dateRange.to && dateRange.from.getTime() !== dateRange.to.getTime() ? (
-                            `${formatPickerDateSlash(dateRange.from)} - ${formatPickerDateSlash(dateRange.to)}`
+                            `${appTime.formatPickerDateSlash(dateRange.from)} - ${appTime.formatPickerDateSlash(dateRange.to)}`
                           ) : (
-                            formatPickerDateSlash(dateRange.from)
+                            appTime.formatPickerDateSlash(dateRange.from)
                           )
                         ) : (
                           t("stats.pickDateRange")
@@ -304,20 +303,21 @@ export default function StatsPage() {
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
                       mode="range"
+                      timeZone={appTime.timeZone}
                       captionLayout="dropdown"
                       selected={dateRange}
                       onSelect={setDateRange}
-                      defaultMonth={dateRange?.from ?? new Date()}
+                      defaultMonth={dateRange?.from ?? appTime.ymdToPickerDate(appTime.todayYmd())}
                       numberOfMonths={isMobile ? 1 : 2}
-                      startMonth={new Date(vanNow.year - 4, 0)}
-                      endMonth={new Date(vanNow.year + 1, 11)}
+                      startMonth={appTime.ymdToPickerDate(`${zoneNow.year - 4}-01-01`)}
+                      endMonth={appTime.ymdToPickerDate(`${zoneNow.year + 1}-12-01`)}
                       locale={dateFnsLocaleForLng(i18n.language)}
                     />
                     <div className="px-3 pb-3 pt-1 text-center text-sm text-muted-foreground">
                       {!dateRange?.from || (dateRange.from && dateRange.to)
                         ? t("stats.rangeHintStart")
                         : t("stats.rangeHintEnd", {
-                            date: formatPickerDateSlash(dateRange.from),
+                            date: appTime.formatPickerDateSlash(dateRange.from),
                           })}
                     </div>
                   </PopoverContent>
@@ -325,7 +325,7 @@ export default function StatsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setDateRange(vancouverCurrentMonthPickerRange())}
+                  onClick={() => setDateRange(appTime.currentMonthPickerRange())}
                 >
                   重置
                 </Button>

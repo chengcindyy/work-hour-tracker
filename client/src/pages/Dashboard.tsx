@@ -21,17 +21,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import {
-  addMonthsToYmd,
-  addDaysToYmd,
-  formatWorkDateSlash,
-  formatWorkWeekdayLong,
-  formatWorkWeekdayShort,
-  getCalendarPartsInZone,
-  vancouverTodayYmd,
-  weekRangeForYmd,
-  ymdFromYearMonth,
-} from "@/lib/vancouverTime";
+import { useAppTime } from "@/hooks/useAppTime";
 import { useAppPreferences } from "@/contexts/AppPreferencesContext";
 import { useTranslation } from "react-i18next";
 import { Link } from "wouter";
@@ -41,50 +31,51 @@ type ChartView = "week" | "month" | "year";
 export default function Dashboard() {
   const { t } = useTranslation();
   const { formatMoney: formatCurrency } = useAppPreferences();
+  const appTime = useAppTime();
   const { selectedWorkerId } = useWorkerSelection();
-  const vanNow = getCalendarPartsInZone();
-  const todayYmd = vancouverTodayYmd();
-  const currentMonthAnchor = ymdFromYearMonth(vanNow.year, vanNow.month, 1);
-  const currentWeekRange = weekRangeForYmd(todayYmd);
+  const zoneNow = appTime.getCalendarPartsInZone();
+  const todayYmd = appTime.todayYmd();
+  const currentMonthAnchor = appTime.ymdFromYearMonth(zoneNow.year, zoneNow.month, 1);
+  const currentWeekRange = appTime.weekRangeForYmd(todayYmd);
   const [chartView, setChartView] = useState<ChartView>("month");
-  const [selectedYear, setSelectedYear] = useState(vanNow.year.toString());
-  const [selectedMonth, setSelectedMonth] = useState(vanNow.month.toString());
+  const [selectedYear, setSelectedYear] = useState(zoneNow.year.toString());
+  const [selectedMonth, setSelectedMonth] = useState(zoneNow.month.toString());
   const [selectedWeekAnchor, setSelectedWeekAnchor] = useState(todayYmd);
-  const years = Array.from({ length: 5 }, (_, i) => vanNow.year - i);
+  const years = Array.from({ length: 5 }, (_, i) => zoneNow.year - i);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
   useEffect(() => {
     const year = parseInt(selectedYear, 10);
     const month = parseInt(selectedMonth, 10);
-    if (year === vanNow.year && month > vanNow.month) {
-      setSelectedMonth(vanNow.month.toString());
+    if (year === zoneNow.year && month > zoneNow.month) {
+      setSelectedMonth(zoneNow.month.toString());
     }
-  }, [selectedMonth, selectedYear, vanNow.month, vanNow.year]);
+  }, [selectedMonth, selectedYear, zoneNow.month, zoneNow.year]);
 
   const monthOptions =
-    parseInt(selectedYear, 10) === vanNow.year
-      ? months.filter((month) => month <= vanNow.month)
+    parseInt(selectedYear, 10) === zoneNow.year
+      ? months.filter((month) => month <= zoneNow.month)
       : months;
-  const selectedMonthAnchor = ymdFromYearMonth(
+  const selectedMonthAnchor = appTime.ymdFromYearMonth(
     parseInt(selectedYear, 10),
     parseInt(selectedMonth, 10),
     1
   );
-  const selectedWeekRange = weekRangeForYmd(selectedWeekAnchor);
+  const selectedWeekRange = appTime.weekRangeForYmd(selectedWeekAnchor);
   const selectedYearRange = {
     startDate: `${selectedYear}-01-01`,
     endDate: `${selectedYear}-12-31`,
   };
   const selectedMonthRange = {
     startDate: selectedMonthAnchor,
-    endDate: addDaysToYmd(addMonthsToYmd(selectedMonthAnchor, 1), -1),
+    endDate: appTime.addDaysToYmd(appTime.addMonthsToYmd(selectedMonthAnchor, 1), -1),
   };
   const timelineAnchorDate =
     chartView === "week"
       ? selectedWeekAnchor
       : chartView === "month"
         ? selectedMonthAnchor
-        : ymdFromYearMonth(parseInt(selectedYear, 10), 1, 1);
+        : appTime.ymdFromYearMonth(parseInt(selectedYear, 10), 1, 1);
 
   const { data: timeline, isLoading: chartLoading } = trpc.stats.timeline.useQuery(
     {
@@ -118,14 +109,14 @@ export default function Dashboard() {
         chartView === "year"
           ? t("stats.monthSuffix", { n: parseInt(point.bucketStart.slice(5, 7), 10) })
           : chartView === "week"
-            ? formatWorkWeekdayShort(point.bucketStart)
+            ? appTime.formatWorkWeekdayShort(point.bucketStart)
             : point.bucketStart.slice(8, 10).replace(/^0/, ""),
       tooltipLabel:
         chartView === "year"
           ? `${point.bucketStart.slice(0, 4)} · ${t("stats.monthSuffix", {
               n: parseInt(point.bucketStart.slice(5, 7), 10),
             })}`
-          : `${formatWorkDateSlash(point.bucketStart)} · ${formatWorkWeekdayLong(point.bucketStart)}`,
+          : `${appTime.formatWorkDateSlash(point.bucketStart)} · ${appTime.formatWorkWeekdayLong(point.bucketStart)}`,
       earnings: point.totalEarnings,
       hours: point.totalHours,
     })) ?? [];
@@ -150,7 +141,7 @@ export default function Dashboard() {
         : t("dashboard.chartYearEarnings");
   const chartPeriodLabel =
     chartView === "week"
-      ? `${formatWorkDateSlash(selectedWeekRange.startDate)} - ${formatWorkDateSlash(selectedWeekRange.endDate)}`
+      ? `${appTime.formatWorkDateSlash(selectedWeekRange.startDate)} - ${appTime.formatWorkDateSlash(selectedWeekRange.endDate)}`
       : chartView === "month"
         ? `${selectedYear} · ${t("stats.monthSuffix", { n: parseInt(selectedMonth, 10) })}`
         : selectedYear;
@@ -165,7 +156,7 @@ export default function Dashboard() {
   const isEarliestMonth = selectedYear === years[years.length - 1].toString() && selectedMonth === "1";
 
   const handleMonthShift = (deltaMonths: number) => {
-    const nextAnchor = addMonthsToYmd(selectedMonthAnchor, deltaMonths);
+    const nextAnchor = appTime.addMonthsToYmd(selectedMonthAnchor, deltaMonths);
     setSelectedYear(nextAnchor.slice(0, 4));
     setSelectedMonth(String(parseInt(nextAnchor.slice(5, 7), 10)));
   };
@@ -285,7 +276,7 @@ export default function Dashboard() {
                 <Button
                   variant="outline"
                   size="icon"
-                  onClick={() => setSelectedWeekAnchor((current) => addDaysToYmd(current, -7))}
+                  onClick={() => setSelectedWeekAnchor((current) => appTime.addDaysToYmd(current, -7))}
                   aria-label={t("dashboard.previousWeek")}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -293,7 +284,7 @@ export default function Dashboard() {
                 <Button
                   variant="outline"
                   size="icon"
-                  onClick={() => setSelectedWeekAnchor((current) => addDaysToYmd(current, 7))}
+                  onClick={() => setSelectedWeekAnchor((current) => appTime.addDaysToYmd(current, 7))}
                   disabled={isCurrentWeek}
                   aria-label={t("dashboard.nextWeek")}
                 >

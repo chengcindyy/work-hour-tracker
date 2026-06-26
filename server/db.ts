@@ -27,7 +27,14 @@ import {
   type UserPreferenceCurrency,
   type UserPreferenceUiLocale,
 } from "@shared/const";
-import { ENV } from './_core/env';
+import {
+  DEFAULT_USER_TIME_ZONE,
+  getTodayYmdInTimeZone,
+  parseUserTimeZone,
+  type UserTimeZone,
+} from "@shared/timeZones";
+import { toZonedTime } from "date-fns-tz";
+import { ENV } from "./_core/env";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _pool: Pool | null = null;
@@ -973,18 +980,8 @@ function weekStartForYmd(ymd: string): string {
   return addDaysToYmd(ymd, -weekday);
 }
 
-function getTodayYmdInVancouver(): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Vancouver",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const parts = formatter.formatToParts(new Date());
-  const year = parts.find((part) => part.type === "year")?.value ?? "0000";
-  const month = parts.find((part) => part.type === "month")?.value ?? "01";
-  const day = parts.find((part) => part.type === "day")?.value ?? "01";
-  return `${year}-${month}-${day}`;
+function getTodayYmdForUser(timeZone: string): string {
+  return getTodayYmdInTimeZone(timeZone);
 }
 
 function getRecordHoursAndEarnings(record: WorkRecordWithLineItems): { hours: number; earnings: number } | null {
@@ -1059,7 +1056,8 @@ export async function getTimelineStats(
   period: TimelinePeriod,
   anchorDateYmd: string,
   workerId?: number,
-  shopIds?: number[]
+  shopIds?: number[],
+  timeZone: string = DEFAULT_USER_TIME_ZONE
 ): Promise<TimelineStats> {
   let startDate = "";
   let endDate = "";
@@ -1113,7 +1111,7 @@ export async function getTimelineStats(
     totalsByBucket.set(bucketKey, existing);
   }
 
-  const todayYmd = getTodayYmdInVancouver();
+  const todayYmd = getTodayYmdForUser(timeZone);
   const todayMonthStart = monthStartForYmd(todayYmd);
   const points = bucketStarts.map((bucketStart) => {
     const isFuture = period === "year" ? bucketStart > todayMonthStart : bucketStart > todayYmd;
@@ -1204,9 +1202,14 @@ function parseStoredCurrency(raw: string): UserPreferenceCurrency {
     : DEFAULT_USER_PREFERENCE_CURRENCY;
 }
 
+function parseStoredTimeZone(raw: string): UserTimeZone {
+  return parseUserTimeZone(raw);
+}
+
 export type ResolvedUserPreferences = {
   uiLocale: UserPreferenceUiLocale;
   currencyCode: UserPreferenceCurrency;
+  timeZone: UserTimeZone;
   defaultWorkerId: number | null;
 };
 
@@ -1218,6 +1221,7 @@ export async function getUserPreferencesForUser(
     return {
       uiLocale: DEFAULT_USER_PREFERENCE_UI_LOCALE,
       currencyCode: DEFAULT_USER_PREFERENCE_CURRENCY,
+      timeZone: DEFAULT_USER_TIME_ZONE,
       defaultWorkerId: null,
     };
   }
@@ -1232,6 +1236,7 @@ export async function getUserPreferencesForUser(
     return {
       uiLocale: DEFAULT_USER_PREFERENCE_UI_LOCALE,
       currencyCode: DEFAULT_USER_PREFERENCE_CURRENCY,
+      timeZone: DEFAULT_USER_TIME_ZONE,
       defaultWorkerId: null,
     };
   }
@@ -1239,6 +1244,7 @@ export async function getUserPreferencesForUser(
   return {
     uiLocale: parseStoredUiLocale(result[0].uiLocale),
     currencyCode: parseStoredCurrency(result[0].currencyCode),
+    timeZone: parseStoredTimeZone(result[0].timeZone),
     defaultWorkerId: result[0].defaultWorkerId ?? null,
   };
 }
@@ -1248,6 +1254,7 @@ export async function updateUserPreferences(
   patch: {
     uiLocale?: UserPreferenceUiLocale;
     currencyCode?: UserPreferenceCurrency;
+    timeZone?: UserTimeZone;
     defaultWorkerId?: number | null;
   }
 ): Promise<ResolvedUserPreferences> {
@@ -1260,6 +1267,7 @@ export async function updateUserPreferences(
   const next: ResolvedUserPreferences = {
     uiLocale: patch.uiLocale ?? current.uiLocale,
     currencyCode: patch.currencyCode ?? current.currencyCode,
+    timeZone: patch.timeZone ?? current.timeZone,
     defaultWorkerId:
       patch.defaultWorkerId !== undefined
         ? patch.defaultWorkerId
@@ -1278,6 +1286,7 @@ export async function updateUserPreferences(
       .set({
         uiLocale: next.uiLocale,
         currencyCode: next.currencyCode,
+        timeZone: next.timeZone,
         defaultWorkerId: next.defaultWorkerId,
         updatedAt: new Date(),
       })
@@ -1287,6 +1296,7 @@ export async function updateUserPreferences(
       userId,
       uiLocale: next.uiLocale,
       currencyCode: next.currencyCode,
+      timeZone: next.timeZone,
       defaultWorkerId: next.defaultWorkerId,
     });
   }
@@ -1428,22 +1438,27 @@ export async function deletePushSubscriptionByEndpoint(
     );
 }
 
-/** 取得當前應發送提醒的使用者（isEnabled、reminderTime、reminderDays 符合） */
-export async function getUsersToNotifyForReminder(
-  currentHour: number,
-  currentMinute: number,
-  dayOfWeek: number
-): Promise<number[]> {
+/** 取得當前應發送提醒的使用者（依各使用者偏好時區判斷） */
+export async function getUsersDueForReminderNow(): Promise<number[]> {
   const db = await getDb();
   if (!db) return [];
 
   const settings = await db.select().from(notificationSettings);
-
   const userIds: number[] = [];
+  const now = new Date();
+
   for (const s of settings) {
     if (!s.isEnabled) continue;
-    const [h, m] = s.reminderTime.split(":").map(Number);
-    if (h !== currentHour || m !== currentMinute) continue;
+
+    const prefs = await getUserPreferencesForUser(s.userId);
+    const zonedNow = toZonedTime(now, prefs.timeZone);
+    const hour = zonedNow.getHours();
+    const minute = zonedNow.getMinutes();
+    const dayOfWeek = zonedNow.getDay();
+
+    const [targetH, targetM] = s.reminderTime.split(":").map(Number);
+    if (hour !== targetH || minute !== targetM) continue;
+
     let days: number[];
     try {
       days = JSON.parse(s.reminderDays);
@@ -1454,5 +1469,18 @@ export async function getUsersToNotifyForReminder(
       userIds.push(s.userId);
     }
   }
+
   return userIds;
+}
+
+/** @deprecated 使用 getUsersDueForReminderNow */
+export async function getUsersToNotifyForReminder(
+  currentHour: number,
+  currentMinute: number,
+  dayOfWeek: number
+): Promise<number[]> {
+  void currentHour;
+  void currentMinute;
+  void dayOfWeek;
+  return getUsersDueForReminderNow();
 }

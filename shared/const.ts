@@ -9,7 +9,7 @@ export const USER_PREFERENCE_UI_LOCALES = ["zh-TW", "en"] as const;
 export type UserPreferenceUiLocale = (typeof USER_PREFERENCE_UI_LOCALES)[number];
 
 /** 帳號偏好：顯示幣別（ISO 4217，不做匯率換算） */
-export const USER_PREFERENCE_CURRENCIES = ["CAD", "TWD", "USD"] as const;
+export const USER_PREFERENCE_CURRENCIES = ["CAD", "TWD", "USD", "AUD"] as const;
 export type UserPreferenceCurrency = (typeof USER_PREFERENCE_CURRENCIES)[number];
 
 export const DEFAULT_USER_PREFERENCE_UI_LOCALE: UserPreferenceUiLocale = "zh-TW";
