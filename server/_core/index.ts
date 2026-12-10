@@ -6,7 +6,6 @@ import net from "net";
 import path from "path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
-import { registerChatRoutes } from "./chat";
 import { registerReminderRoutes } from "./reminderRoutes";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -67,8 +66,6 @@ async function startServer() {
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   registerReminderRoutes(app);
-  // Chat API with streaming and tool calling
-  registerChatRoutes(app);
   // tRPC API
   app.use(
     "/api/trpc",

@@ -105,3 +105,11 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# Database dumps (never commit real data)
+*.sql.gz
+backup*.sql
+*.dump
+
+# Manus dev logs
+.manus-logs/
