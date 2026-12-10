@@ -29,7 +29,9 @@ async function run() {
     for (let i = 0; i < statements.length; i++) {
       const stmt = statements[i];
       if (!stmt) continue;
-      console.log(`[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 60)}...`);
+      console.log(
+        `[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 60)}...`
+      );
       await client.query(stmt);
     }
     console.log("Migration split-tips completed successfully.");

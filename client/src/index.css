@@ -53,15 +53,15 @@
   --sidebar-primary-foreground: oklch(0.98 0 0);
 
   /* Chart colors (warm) */
-  --chart-1: oklch(0.35 0.08 148);   /* olive */
-  --chart-2: oklch(0.60 0.1 148);    /* light green */
-  --chart-3: oklch(0.62 0.1 25);     /* coral */
-  --chart-4: oklch(0.72 0.08 65);    /* warm gold */
-  --chart-5: oklch(0.55 0.07 50);    /* tan */
+  --chart-1: oklch(0.35 0.08 148); /* olive */
+  --chart-2: oklch(0.6 0.1 148); /* light green */
+  --chart-3: oklch(0.62 0.1 25); /* coral */
+  --chart-4: oklch(0.72 0.08 65); /* warm gold */
+  --chart-5: oklch(0.55 0.07 50); /* tan */
 
   /* Background: warm beige */
   --background: oklch(0.945 0.022 68);
-  --foreground: oklch(0.26 0.05 50);  /* dark brown text */
+  --foreground: oklch(0.26 0.05 50); /* dark brown text */
 
   /* Cards: cream */
   --card: oklch(0.975 0.012 72);
@@ -76,7 +76,7 @@
 
   /* Muted */
   --muted: oklch(0.89 0.018 65);
-  --muted-foreground: oklch(0.50 0.03 55);
+  --muted-foreground: oklch(0.5 0.03 55);
 
   /* Accent: warm sand hover */
   --accent: oklch(0.89 0.022 65);
@@ -105,17 +105,17 @@
   --sidebar-primary: oklch(0.55 0.09 148);
   --sidebar-primary-foreground: oklch(0.98 0 0);
   --background: oklch(0.19 0.02 55);
-  --foreground: oklch(0.90 0.015 68);
+  --foreground: oklch(0.9 0.015 68);
   --card: oklch(0.24 0.022 55);
-  --card-foreground: oklch(0.90 0.015 68);
+  --card-foreground: oklch(0.9 0.015 68);
   --popover: oklch(0.24 0.022 55);
-  --popover-foreground: oklch(0.90 0.015 68);
+  --popover-foreground: oklch(0.9 0.015 68);
   --secondary: oklch(0.62 0.1 25);
   --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.30 0.018 55);
+  --muted: oklch(0.3 0.018 55);
   --muted-foreground: oklch(0.68 0.018 65);
-  --accent: oklch(0.30 0.018 55);
-  --accent-foreground: oklch(0.90 0.015 68);
+  --accent: oklch(0.3 0.018 55);
+  --accent-foreground: oklch(0.9 0.015 68);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
@@ -125,11 +125,11 @@
   --chart-2: oklch(0.65 0.1 148);
   --chart-3: oklch(0.62 0.1 25);
   --chart-4: oklch(0.72 0.08 65);
-  --chart-5: oklch(0.60 0.07 50);
+  --chart-5: oklch(0.6 0.07 50);
   --sidebar: oklch(0.22 0.02 55);
-  --sidebar-foreground: oklch(0.90 0.015 68);
-  --sidebar-accent: oklch(0.30 0.018 55);
-  --sidebar-accent-foreground: oklch(0.90 0.015 68);
+  --sidebar-foreground: oklch(0.9 0.015 68);
+  --sidebar-accent: oklch(0.3 0.018 55);
+  --sidebar-accent-foreground: oklch(0.9 0.015 68);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.55 0.09 148);
 }
@@ -201,17 +201,21 @@
 @layer components {
   .nordic-gradient-bg {
     @apply relative overflow-hidden;
-    background: linear-gradient(135deg, oklch(0.945 0.022 68) 0%, oklch(0.935 0.028 62) 100%);
+    background: linear-gradient(
+      135deg,
+      oklch(0.945 0.022 68) 0%,
+      oklch(0.935 0.028 62) 100%
+    );
   }
 
   .nordic-gradient-bg::before {
-    content: '';
+    content: "";
     @apply absolute top-0 right-0 w-96 h-96 rounded-full opacity-5;
     background: oklch(0.35 0.08 148);
   }
 
   .nordic-gradient-bg::after {
-    content: '';
+    content: "";
     @apply absolute bottom-0 left-0 w-80 h-80 rounded-full opacity-5;
     background: oklch(0.62 0.1 25);
   }

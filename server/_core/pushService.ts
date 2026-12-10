@@ -35,7 +35,9 @@ export function isPushConfigured(): boolean {
   return !!(ENV.vapidPublicKey && ENV.vapidPrivateKey);
 }
 
-function isExpiredSubscriptionError(error: unknown): error is { statusCode: number } {
+function isExpiredSubscriptionError(
+  error: unknown
+): error is { statusCode: number } {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -99,7 +101,11 @@ export async function sendPushToUser(
           // 404/410 means the push provider no longer recognizes this subscription.
           await deletePushSubscriptionByEndpoint(userId, sub.endpoint);
         } catch (cleanupError) {
-          console.warn("[Push] Failed to delete expired subscription", userId, cleanupError);
+          console.warn(
+            "[Push] Failed to delete expired subscription",
+            userId,
+            cleanupError
+          );
         }
       }
       console.warn("[Push] Failed to send to user", userId, err);

@@ -40,7 +40,10 @@ export async function rescheduleUserPushReminders(
     try {
       await cancelReminderJob(settings.reminderJobId);
     } catch (cancelError) {
-      console.warn("[Push] Failed to cancel reminder job during reschedule", cancelError);
+      console.warn(
+        "[Push] Failed to cancel reminder job during reschedule",
+        cancelError
+      );
     }
   }
 

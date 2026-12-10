@@ -12,7 +12,9 @@ import { users, workRecords, workers } from "../../drizzle/schema";
 export async function ensureDefaultWorkersForExistingUsers() {
   const db = await getDb();
   if (!db) {
-    console.warn("[Workers] Database not available, skipping default workers migration");
+    console.warn(
+      "[Workers] Database not available, skipping default workers migration"
+    );
     return;
   }
 
@@ -49,7 +51,10 @@ export async function ensureDefaultWorkersForExistingUsers() {
 
       const created = createdWorkers[0];
       if (!created) {
-        console.warn("[Workers] Failed to create default worker for user", user.id);
+        console.warn(
+          "[Workers] Failed to create default worker for user",
+          user.id
+        );
         continue;
       }
 
@@ -65,4 +70,3 @@ export async function ensureDefaultWorkersForExistingUsers() {
     console.error("[Workers] Failed to ensure default workers:", error);
   }
 }
-

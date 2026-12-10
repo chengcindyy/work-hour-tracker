@@ -35,7 +35,11 @@ export default function Dashboard() {
   const { selectedWorkerId } = useWorkerSelection();
   const zoneNow = appTime.getCalendarPartsInZone();
   const todayYmd = appTime.todayYmd();
-  const currentMonthAnchor = appTime.ymdFromYearMonth(zoneNow.year, zoneNow.month, 1);
+  const currentMonthAnchor = appTime.ymdFromYearMonth(
+    zoneNow.year,
+    zoneNow.month,
+    1
+  );
   const currentWeekRange = appTime.weekRangeForYmd(todayYmd);
   const [chartView, setChartView] = useState<ChartView>("month");
   const [selectedYear, setSelectedYear] = useState(zoneNow.year.toString());
@@ -54,7 +58,7 @@ export default function Dashboard() {
 
   const monthOptions =
     parseInt(selectedYear, 10) === zoneNow.year
-      ? months.filter((month) => month <= zoneNow.month)
+      ? months.filter(month => month <= zoneNow.month)
       : months;
   const selectedMonthAnchor = appTime.ymdFromYearMonth(
     parseInt(selectedYear, 10),
@@ -68,7 +72,10 @@ export default function Dashboard() {
   };
   const selectedMonthRange = {
     startDate: selectedMonthAnchor,
-    endDate: appTime.addDaysToYmd(appTime.addMonthsToYmd(selectedMonthAnchor, 1), -1),
+    endDate: appTime.addDaysToYmd(
+      appTime.addMonthsToYmd(selectedMonthAnchor, 1),
+      -1
+    ),
   };
   const timelineAnchorDate =
     chartView === "week"
@@ -77,14 +84,15 @@ export default function Dashboard() {
         ? selectedMonthAnchor
         : appTime.ymdFromYearMonth(parseInt(selectedYear, 10), 1, 1);
 
-  const { data: timeline, isLoading: chartLoading } = trpc.stats.timeline.useQuery(
-    {
-      period: chartView,
-      anchorDate: timelineAnchorDate,
-      workerId: selectedWorkerId ?? undefined,
-    },
-    { enabled: selectedWorkerId != null }
-  );
+  const { data: timeline, isLoading: chartLoading } =
+    trpc.stats.timeline.useQuery(
+      {
+        period: chartView,
+        anchorDate: timelineAnchorDate,
+        workerId: selectedWorkerId ?? undefined,
+      },
+      { enabled: selectedWorkerId != null }
+    );
 
   const summaryRange =
     chartView === "week"
@@ -93,21 +101,24 @@ export default function Dashboard() {
         ? selectedMonthRange
         : selectedYearRange;
 
-  const { data: summaryStats, isLoading: summaryLoading } = trpc.stats.byDateRange.useQuery(
-    {
-      startDate: summaryRange.startDate,
-      endDate: summaryRange.endDate,
-      workerId: selectedWorkerId ?? undefined,
-    },
-    { enabled: selectedWorkerId != null }
-  );
+  const { data: summaryStats, isLoading: summaryLoading } =
+    trpc.stats.byDateRange.useQuery(
+      {
+        startDate: summaryRange.startDate,
+        endDate: summaryRange.endDate,
+        workerId: selectedWorkerId ?? undefined,
+      },
+      { enabled: selectedWorkerId != null }
+    );
 
   const lineData =
-    timeline?.points.map((point) => ({
+    timeline?.points.map(point => ({
       bucketStart: point.bucketStart,
       label:
         chartView === "year"
-          ? t("stats.monthSuffix", { n: parseInt(point.bucketStart.slice(5, 7), 10) })
+          ? t("stats.monthSuffix", {
+              n: parseInt(point.bucketStart.slice(5, 7), 10),
+            })
           : chartView === "week"
             ? appTime.formatWorkWeekdayShort(point.bucketStart)
             : point.bucketStart.slice(8, 10).replace(/^0/, ""),
@@ -126,13 +137,17 @@ export default function Dashboard() {
   if (selectedWorkerId == null) {
     return (
       <div className="max-w-2xl space-y-4">
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("dashboard.title")}</h1>
-        <p className="text-muted-foreground">{t("dashboard.selectMemberFirst")}</p>
+        <h1 className="text-2xl md:text-3xl font-bold text-foreground">
+          {t("dashboard.title")}
+        </h1>
+        <p className="text-muted-foreground">
+          {t("dashboard.selectMemberFirst")}
+        </p>
       </div>
     );
   }
 
-  const chartHasVisibleData = lineData.some((point) => (point.earnings ?? 0) > 0);
+  const chartHasVisibleData = lineData.some(point => (point.earnings ?? 0) > 0);
   const chartTitle =
     chartView === "week"
       ? t("dashboard.chartWeekEarnings")
@@ -151,9 +166,12 @@ export default function Dashboard() {
       : chartView === "month"
         ? t("dashboard.summaryMonthTitle")
         : t("dashboard.summaryYearTitle");
-  const isCurrentWeek = selectedWeekRange.startDate >= currentWeekRange.startDate;
+  const isCurrentWeek =
+    selectedWeekRange.startDate >= currentWeekRange.startDate;
   const isCurrentMonth = selectedMonthAnchor >= currentMonthAnchor;
-  const isEarliestMonth = selectedYear === years[years.length - 1].toString() && selectedMonth === "1";
+  const isEarliestMonth =
+    selectedYear === years[years.length - 1].toString() &&
+    selectedMonth === "1";
 
   const handleMonthShift = (deltaMonths: number) => {
     const nextAnchor = appTime.addMonthsToYmd(selectedMonthAnchor, deltaMonths);
@@ -164,7 +182,9 @@ export default function Dashboard() {
   return (
     <div className="max-w-2xl space-y-4 md:space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">{t("dashboard.title")}</h1>
+        <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">
+          {t("dashboard.title")}
+        </h1>
         <Button
           asChild
           className="bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 h-10 w-10 p-0 rounded-full md:rounded-lg md:w-auto md:px-3"
@@ -172,13 +192,17 @@ export default function Dashboard() {
         >
           <Link href="/records?new=1">
             <Plus className="w-5 h-5 md:mr-2" />
-            <span className="hidden md:inline">{t("records.addFromDashboard")}</span>
+            <span className="hidden md:inline">
+              {t("records.addFromDashboard")}
+            </span>
           </Link>
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{t("dashboard.overviewHint")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("dashboard.overviewHint")}
+        </p>
         <Button variant="link" className="p-0 h-auto text-primary" asChild>
           <Link href="/stats">{t("dashboard.linkFullStats")}</Link>
         </Button>
@@ -186,18 +210,31 @@ export default function Dashboard() {
 
       <Card className="p-4">
         <div className="space-y-4 mb-4">
-          <Tabs value={chartView} onValueChange={(value) => setChartView(value as ChartView)}>
+          <Tabs
+            value={chartView}
+            onValueChange={value => setChartView(value as ChartView)}
+          >
             <TabsList>
-              <TabsTrigger value="week">{t("dashboard.chartViewWeek")}</TabsTrigger>
-              <TabsTrigger value="month">{t("dashboard.chartViewMonth")}</TabsTrigger>
-              <TabsTrigger value="year">{t("dashboard.chartViewYear")}</TabsTrigger>
+              <TabsTrigger value="week">
+                {t("dashboard.chartViewWeek")}
+              </TabsTrigger>
+              <TabsTrigger value="month">
+                {t("dashboard.chartViewMonth")}
+              </TabsTrigger>
+              <TabsTrigger value="year">
+                {t("dashboard.chartViewYear")}
+              </TabsTrigger>
             </TabsList>
           </Tabs>
 
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-foreground">{chartTitle}</h2>
-              <p className="text-xs text-muted-foreground mt-1">{chartPeriodLabel}</p>
+              <h2 className="text-lg font-semibold text-foreground">
+                {chartTitle}
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                {chartPeriodLabel}
+              </p>
             </div>
 
             {chartView === "year" ? (
@@ -208,7 +245,7 @@ export default function Dashboard() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {years.map((y) => (
+                    {years.map(y => (
                       <SelectItem key={y} value={y.toString()}>
                         {y}
                       </SelectItem>
@@ -240,13 +277,15 @@ export default function Dashboard() {
                 </div>
 
                 <div className="form-group gap-1.5">
-                  <label className="form-label text-xs">{t("stats.year")}</label>
+                  <label className="form-label text-xs">
+                    {t("stats.year")}
+                  </label>
                   <Select value={selectedYear} onValueChange={setSelectedYear}>
                     <SelectTrigger className="w-32">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {years.map((y) => (
+                      {years.map(y => (
                         <SelectItem key={y} value={y.toString()}>
                           {y}
                         </SelectItem>
@@ -256,13 +295,18 @@ export default function Dashboard() {
                 </div>
 
                 <div className="form-group gap-1.5">
-                  <label className="form-label text-xs">{t("stats.month")}</label>
-                  <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <label className="form-label text-xs">
+                    {t("stats.month")}
+                  </label>
+                  <Select
+                    value={selectedMonth}
+                    onValueChange={setSelectedMonth}
+                  >
                     <SelectTrigger className="w-32">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {monthOptions.map((month) => (
+                      {monthOptions.map(month => (
                         <SelectItem key={month} value={month.toString()}>
                           {t("stats.monthSuffix", { n: month })}
                         </SelectItem>
@@ -276,7 +320,11 @@ export default function Dashboard() {
                 <Button
                   variant="outline"
                   size="icon"
-                  onClick={() => setSelectedWeekAnchor((current) => appTime.addDaysToYmd(current, -7))}
+                  onClick={() =>
+                    setSelectedWeekAnchor(current =>
+                      appTime.addDaysToYmd(current, -7)
+                    )
+                  }
                   aria-label={t("dashboard.previousWeek")}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -284,7 +332,11 @@ export default function Dashboard() {
                 <Button
                   variant="outline"
                   size="icon"
-                  onClick={() => setSelectedWeekAnchor((current) => appTime.addDaysToYmd(current, 7))}
+                  onClick={() =>
+                    setSelectedWeekAnchor(current =>
+                      appTime.addDaysToYmd(current, 7)
+                    )
+                  }
                   disabled={isCurrentWeek}
                   aria-label={t("dashboard.nextWeek")}
                 >
@@ -299,12 +351,19 @@ export default function Dashboard() {
             <div className="loading-spinner" />
           </div>
         ) : !timeline ? (
-          <p className="text-sm text-muted-foreground py-8 text-center">{t("dashboard.chartEmpty")}</p>
+          <p className="text-sm text-muted-foreground py-8 text-center">
+            {t("dashboard.chartEmpty")}
+          </p>
         ) : !chartHasVisibleData ? (
-          <p className="text-sm text-muted-foreground py-8 text-center">{t("dashboard.chartEmpty")}</p>
+          <p className="text-sm text-muted-foreground py-8 text-center">
+            {t("dashboard.chartEmpty")}
+          </p>
         ) : (
           <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={lineData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <LineChart
+              data={lineData}
+              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis
                 dataKey="label"
@@ -315,7 +374,7 @@ export default function Dashboard() {
               <YAxis
                 stroke="var(--muted-foreground)"
                 tick={{ fontSize: 11 }}
-                tickFormatter={(v) => formatCurrency(v)}
+                tickFormatter={v => formatCurrency(v)}
                 width={80}
               />
               <Tooltip
@@ -324,12 +383,16 @@ export default function Dashboard() {
                   border: "1px solid var(--border)",
                   borderRadius: "1rem",
                 }}
-                formatter={(value) => [
-                  formatCurrency(typeof value === "number" ? value : Number(value) || 0),
+                formatter={value => [
+                  formatCurrency(
+                    typeof value === "number" ? value : Number(value) || 0
+                  ),
                   t("stats.statTotalEarnings"),
                 ]}
                 labelFormatter={(_, payload) => {
-                  const p = payload?.[0]?.payload as { tooltipLabel?: string } | undefined;
+                  const p = payload?.[0]?.payload as
+                    | { tooltipLabel?: string }
+                    | undefined;
                   return p?.tooltipLabel ?? "";
                 }}
               />
@@ -348,8 +411,12 @@ export default function Dashboard() {
       </Card>
 
       <div>
-        <h2 className="text-lg font-semibold text-foreground">{summaryTitle}</h2>
-        <p className="text-xs text-muted-foreground mt-1 mb-3">{chartPeriodLabel}</p>
+        <h2 className="text-lg font-semibold text-foreground">
+          {summaryTitle}
+        </h2>
+        <p className="text-xs text-muted-foreground mt-1 mb-3">
+          {chartPeriodLabel}
+        </p>
         {summaryLoading ? (
           <div className="flex justify-center py-12">
             <div className="loading-spinner" />
@@ -358,24 +425,40 @@ export default function Dashboard() {
           <div className="grid-auto-fit">
             <div className="stat-card">
               <div className="stat-label">{t("stats.statTotalHours")}</div>
-              <div className="stat-value">{formatHours(summaryStats.totalHours)}</div>
-              <div className="text-xs text-muted-foreground">{t("stats.hoursUnit")}</div>
+              <div className="stat-value">
+                {formatHours(summaryStats.totalHours)}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.hoursUnit")}
+              </div>
             </div>
             <div className="stat-card">
               <div className="stat-label">{t("stats.statTotalEarnings")}</div>
-              <div className="stat-value">{formatCurrency(summaryStats.totalEarnings)}</div>
-              <div className="text-xs text-muted-foreground">{t("stats.includesTips")}</div>
+              <div className="stat-value">
+                {formatCurrency(summaryStats.totalEarnings)}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.includesTips")}
+              </div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">{t("stats.statTotalEarningsExclTips")}</div>
-              <div className="stat-value">
-                {formatCurrency(summaryStats.totalEarnings - summaryStats.totalTips)}
+              <div className="stat-label">
+                {t("stats.statTotalEarningsExclTips")}
               </div>
-              <div className="text-xs text-muted-foreground">{t("stats.excludesTips")}</div>
+              <div className="stat-value">
+                {formatCurrency(
+                  summaryStats.totalEarnings - summaryStats.totalTips
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.excludesTips")}
+              </div>
             </div>
             <div className="stat-card">
               <div className="stat-label">{t("stats.statTotalTips")}</div>
-              <div className="stat-value">{formatCurrency(summaryStats.totalTips)}</div>
+              <div className="stat-value">
+                {formatCurrency(summaryStats.totalTips)}
+              </div>
               <div className="text-xs text-muted-foreground">
                 {t("stats.tipsBreakdown", {
                   cash: formatCurrency(summaryStats.totalCashTips ?? 0),
@@ -385,8 +468,12 @@ export default function Dashboard() {
             </div>
             {summaryStats.totalShopCommission > 0 && (
               <div className="stat-card">
-                <div className="stat-label">{t("stats.statTotalCommission")}</div>
-                <div className="stat-value">{formatCurrency(summaryStats.totalShopCommission)}</div>
+                <div className="stat-label">
+                  {t("stats.statTotalCommission")}
+                </div>
+                <div className="stat-value">
+                  {formatCurrency(summaryStats.totalShopCommission)}
+                </div>
                 <div className="text-xs text-muted-foreground">
                   {chartView === "month"
                     ? t("stats.commissionHintMonthly")
@@ -398,14 +485,20 @@ export default function Dashboard() {
               <div className="stat-label">{t("stats.statAvgHourly")}</div>
               <div className="stat-value">
                 {summaryStats.totalHours > 0
-                  ? formatCurrency(summaryStats.totalEarnings / summaryStats.totalHours)
+                  ? formatCurrency(
+                      summaryStats.totalEarnings / summaryStats.totalHours
+                    )
                   : "-"}
               </div>
-              <div className="text-xs text-muted-foreground">{t("stats.includesTips")}</div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.includesTips")}
+              </div>
             </div>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t("dashboard.noSummaryData")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("dashboard.noSummaryData")}
+          </p>
         )}
       </div>
     </div>

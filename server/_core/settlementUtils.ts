@@ -39,7 +39,7 @@ function parseSettlementDates(settlementDates: string | null): number[] {
     const arr = JSON.parse(settlementDates) as number[];
     if (!Array.isArray(arr)) return [];
     return arr
-      .filter((n) => typeof n === "number" && n >= 1 && n <= 31)
+      .filter(n => typeof n === "number" && n >= 1 && n <= 31)
       .sort((a, b) => a - b);
   } catch {
     return [];
@@ -50,7 +50,10 @@ function parseSettlementDates(settlementDates: string | null): number[] {
  * Periods for fixed settlement days.
  * e.g. [8, 23] gives the 9th–23rd and the 24th–8th of the next month.
  */
-function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[] {
+function getFixedDatesPeriods(
+  dates: number[],
+  year: number
+): SettlementPeriod[] {
   if (dates.length === 0) return [];
 
   const periods: SettlementPeriod[] = [];
@@ -65,16 +68,27 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
       let startDate: Date;
       let endDate: Date;
 
-      const lastDayOfCurrMonth = lastDayOfMonth(new Date(year, month - 1, 1)).getDate();
+      const lastDayOfCurrMonth = lastDayOfMonth(
+        new Date(year, month - 1, 1)
+      ).getDate();
       const effectiveEndDay = Math.min(currDay, lastDayOfCurrMonth);
 
       if (i === 0) {
         // First settlement day: from the day after last month's final settlement day
         const prevMonth = month === 1 ? 12 : month - 1;
         const prevYear = month === 1 ? year - 1 : year;
-        const prevMonthLastDay = lastDayOfMonth(new Date(prevYear, prevMonth - 1, 1)).getDate();
-        const prevDayCapped = Math.min(dates[dates.length - 1], prevMonthLastDay);
-        const prevMonthLastSettlement = new Date(prevYear, prevMonth - 1, prevDayCapped);
+        const prevMonthLastDay = lastDayOfMonth(
+          new Date(prevYear, prevMonth - 1, 1)
+        ).getDate();
+        const prevDayCapped = Math.min(
+          dates[dates.length - 1],
+          prevMonthLastDay
+        );
+        const prevMonthLastSettlement = new Date(
+          prevYear,
+          prevMonth - 1,
+          prevDayCapped
+        );
         startDate = addDays(prevMonthLastSettlement, 1);
         endDate = new Date(year, month - 1, effectiveEndDay);
       } else {
@@ -94,7 +108,10 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
   }
 
   return periods
-    .filter((p) => p.startDate.getFullYear() === year || p.endDate.getFullYear() === year)
+    .filter(
+      p =>
+        p.startDate.getFullYear() === year || p.endDate.getFullYear() === year
+    )
     .sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 }
 
@@ -139,7 +156,10 @@ function getCyclePeriods(
   // period containing Jan 1 (which may be in the previous year).
   // Count calendar days rather than milliseconds so DST doesn't skew the result.
   const offsetDays = differenceInCalendarDays(yearStart, anchorDate);
-  let currentStart = addDays(anchorDate, Math.floor(offsetDays / cycleDays) * cycleDays);
+  let currentStart = addDays(
+    anchorDate,
+    Math.floor(offsetDays / cycleDays) * cycleDays
+  );
 
   // Generate periods from currentStart until past yearEnd
   while (currentStart <= yearEnd) {
@@ -201,7 +221,9 @@ export function findSettlementPeriodForDate(
   const periods = getSettlementPeriods(shop, year);
 
   for (const period of periods) {
-    if (isWithinInterval(date, { start: period.startDate, end: period.endDate })) {
+    if (
+      isWithinInterval(date, { start: period.startDate, end: period.endDate })
+    ) {
       return period;
     }
   }

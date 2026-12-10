@@ -23,11 +23,17 @@ export default function NotFound() {
             </div>
           </div>
 
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">{t("notFound.code")}</h1>
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">
+            {t("notFound.code")}
+          </h1>
 
-          <h2 className="text-xl font-semibold text-slate-700 mb-4">{t("notFound.title")}</h2>
+          <h2 className="text-xl font-semibold text-slate-700 mb-4">
+            {t("notFound.title")}
+          </h2>
 
-          <p className="text-slate-600 mb-8 leading-relaxed">{t("notFound.description")}</p>
+          <p className="text-slate-600 mb-8 leading-relaxed">
+            {t("notFound.description")}
+          </p>
 
           <div
             id="not-found-button-group"

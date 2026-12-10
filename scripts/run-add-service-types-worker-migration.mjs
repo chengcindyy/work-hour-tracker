@@ -52,7 +52,9 @@ async function run() {
       console.log(`[${i + 1}/${statements.length}] Running statement...`);
       await client.query(stmt);
     }
-    console.log("Migration 0002_add_service_types_worker completed successfully.");
+    console.log(
+      "Migration 0002_add_service_types_worker completed successfully."
+    );
   } catch (err) {
     console.error("Migration failed:", err.message);
     process.exit(1);
@@ -62,4 +64,3 @@ async function run() {
 }
 
 run();
-

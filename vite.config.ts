@@ -33,18 +33,18 @@ function vitePluginVersion(): Plugin {
             ...icon,
             src: icon.src.includes("?") ? icon.src : `${icon.src}?v=${version}`,
           }));
-          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
+          fs.writeFileSync(
+            manifestPath,
+            JSON.stringify(manifest, null, 2),
+            "utf-8"
+          );
         }
       }
     },
   };
 }
 
-const plugins = [
-  react(),
-  tailwindcss(),
-  vitePluginVersion(),
-];
+const plugins = [react(), tailwindcss(), vitePluginVersion()];
 
 export default defineConfig({
   plugins,

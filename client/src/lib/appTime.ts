@@ -10,8 +10,12 @@ function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
 
-function parseYmdParts(ymd: string): { year: number; month: number; day: number } {
-  const [year, month, day] = ymd.split("-").map((part) => parseInt(part, 10));
+function parseYmdParts(ymd: string): {
+  year: number;
+  month: number;
+  day: number;
+} {
+  const [year, month, day] = ymd.split("-").map(part => parseInt(part, 10));
   return { year, month, day };
 }
 
@@ -35,9 +39,9 @@ export function getCalendarPartsInZone(
     day: "numeric",
   });
   const parts = dtf.formatToParts(date);
-  const y = parseInt(parts.find((p) => p.type === "year")!.value, 10);
-  const m = parseInt(parts.find((p) => p.type === "month")!.value, 10);
-  const d = parseInt(parts.find((p) => p.type === "day")!.value, 10);
+  const y = parseInt(parts.find(p => p.type === "year")!.value, 10);
+  const m = parseInt(parts.find(p => p.type === "month")!.value, 10);
+  const d = parseInt(parts.find(p => p.type === "day")!.value, 10);
   return { year: y, month: m, day: d };
 }
 
@@ -52,7 +56,11 @@ export function todayYmd(timeZone: string): string {
   return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
-export function ymdFromYearMonth(year: number, month: number, day: number = 1): string {
+export function ymdFromYearMonth(
+  year: number,
+  month: number,
+  day: number = 1
+): string {
   return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
@@ -85,7 +93,10 @@ export function monthStartForYmd(ymd: string): string {
   return ymdFromYearMonth(year, month, 1);
 }
 
-export function weekRangeForYmd(ymd: string): { startDate: string; endDate: string } {
+export function weekRangeForYmd(ymd: string): {
+  startDate: string;
+  endDate: string;
+} {
   const weekday = ymdToUtcDate(ymd).getUTCDay();
   const startDate = addDaysToYmd(ymd, -weekday);
   return {
@@ -102,24 +113,39 @@ export function instantForWorkDateYmd(timeZone: string, ymd: string): Date {
 /** Cards / lists: yyyy/MM/dd */
 export function formatWorkDateSlash(timeZone: string, ymd: string): string {
   if (!ymd) return "";
-  return formatInTimeZone(instantForWorkDateYmd(timeZone, ymd), timeZone, "yyyy/MM/dd", {
-    locale: activeDateLocale(),
-  });
+  return formatInTimeZone(
+    instantForWorkDateYmd(timeZone, ymd),
+    timeZone,
+    "yyyy/MM/dd",
+    {
+      locale: activeDateLocale(),
+    }
+  );
 }
 
 /** Full weekday name */
 export function formatWorkWeekdayLong(timeZone: string, ymd: string): string {
   if (!ymd) return "";
-  return formatInTimeZone(instantForWorkDateYmd(timeZone, ymd), timeZone, "EEEE", {
-    locale: activeDateLocale(),
-  });
+  return formatInTimeZone(
+    instantForWorkDateYmd(timeZone, ymd),
+    timeZone,
+    "EEEE",
+    {
+      locale: activeDateLocale(),
+    }
+  );
 }
 
 export function formatWorkWeekdayShort(timeZone: string, ymd: string): string {
   if (!ymd) return "";
-  return formatInTimeZone(instantForWorkDateYmd(timeZone, ymd), timeZone, "EEE", {
-    locale: activeDateLocale(),
-  });
+  return formatInTimeZone(
+    instantForWorkDateYmd(timeZone, ymd),
+    timeZone,
+    "EEE",
+    {
+      locale: activeDateLocale(),
+    }
+  );
 }
 
 /** `Date` for the calendar component, anchored at noon in the time zone to avoid DST shifts. */
@@ -128,7 +154,10 @@ export function ymdToPickerDate(timeZone: string, ymd: string): Date {
 }
 
 /** First to last day of the current month in the time zone (range picker default). */
-export function currentMonthPickerRange(timeZone: string): { from: Date; to: Date } {
+export function currentMonthPickerRange(timeZone: string): {
+  from: Date;
+  to: Date;
+} {
   const { year, month } = getCalendarPartsInZone(timeZone);
   return monthPickerRangeForYearMonth(timeZone, year, month);
 }
@@ -141,7 +170,10 @@ export function monthPickerRangeForYearMonth(
   const fromYmd = `${year}-${pad2(month)}-01`;
   const lastDay = new Date(year, month, 0).getDate();
   const toYmd = `${year}-${pad2(month)}-${pad2(lastDay)}`;
-  return { from: ymdToPickerDate(timeZone, fromYmd), to: ymdToPickerDate(timeZone, toYmd) };
+  return {
+    from: ymdToPickerDate(timeZone, fromYmd),
+    to: ymdToPickerDate(timeZone, toYmd),
+  };
 }
 
 /** Picker range for the month that is N months from the given yyyy-MM-dd. */
@@ -166,7 +198,9 @@ export function monthPickerRangeOffset(
 
 /** yyyy/MM/dd shown on filter buttons */
 export function formatPickerDateSlash(timeZone: string, d: Date): string {
-  return formatInTimeZone(d, timeZone, "yyyy/MM/dd", { locale: activeDateLocale() });
+  return formatInTimeZone(d, timeZone, "yyyy/MM/dd", {
+    locale: activeDateLocale(),
+  });
 }
 
 /** Today in the user's time zone, for CSV file names etc. */

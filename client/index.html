@@ -1,21 +1,40 @@
 <!doctype html>
 <html lang="zh-Hant">
-
   <head>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover"
+    />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
     <meta name="apple-mobile-web-app-title" content="工時登記" />
     <meta name="theme-color" content="#4f46e5" />
-    <meta name="description" content="Log work hours, tips, and commission across multiple shops. A mobile-first PWA for massage therapists and part-time workers." />
+    <meta
+      name="description"
+      content="Log work hours, tips, and commission across multiple shops. A mobile-first PWA for massage therapists and part-time workers."
+    />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico?v=__ICON_VERSION__" />
-    <link rel="icon" type="image/png" href="/favicon-32x32.png?v=__ICON_VERSION__" sizes="32x32" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=__ICON_VERSION__" />
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="/favicon.ico?v=__ICON_VERSION__"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/favicon-32x32.png?v=__ICON_VERSION__"
+      sizes="32x32"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/apple-touch-icon.png?v=__ICON_VERSION__"
+    />
     <title>工時登記 · Work Hour Tracker</title>
   </head>
 
@@ -24,23 +43,25 @@
     <script type="module" src="/src/main.tsx"></script>
     <script>
       // Register the service worker and check for updates when the app regains focus
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then((registration) => {
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("/sw.js")
+            .then(registration => {
               registration.update();
             })
-            .catch((error) => {
-              console.error('Service worker registration failed:', error);
+            .catch(error => {
+              console.error("Service worker registration failed:", error);
             });
         });
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            navigator.serviceWorker.getRegistration().then((reg) => reg?.update());
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            navigator.serviceWorker
+              .getRegistration()
+              .then(reg => reg?.update());
           }
         });
       }
     </script>
   </body>
-
 </html>

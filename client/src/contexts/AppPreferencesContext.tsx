@@ -1,15 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { trpc } from "@/lib/trpc";
-import {
-  DEFAULT_DISPLAY_CURRENCY,
-  formatAppCurrency,
-} from "@/lib/money";
+import { DEFAULT_DISPLAY_CURRENCY, formatAppCurrency } from "@/lib/money";
 import type { AppLocale } from "@/i18n/config";
-import {
-  DEFAULT_USER_TIME_ZONE,
-  type UserTimeZone,
-} from "@shared/timeZones";
+import { DEFAULT_USER_TIME_ZONE, type UserTimeZone } from "@shared/timeZones";
 
 type ApplyPayload = {
   uiLocale: AppLocale;
@@ -47,7 +48,9 @@ export function AppPreferencesProvider({
   const [currencyCode, setCurrencyCode] = useState<string>(
     DEFAULT_DISPLAY_CURRENCY
   );
-  const [timeZone, setTimeZone] = useState<UserTimeZone>(DEFAULT_USER_TIME_ZONE);
+  const [timeZone, setTimeZone] = useState<UserTimeZone>(
+    DEFAULT_USER_TIME_ZONE
+  );
 
   const applyFromServer = useCallback(
     (p: ApplyPayload) => {
@@ -99,7 +102,9 @@ export function AppPreferencesProvider({
 export function useAppPreferences(): AppPreferencesContextValue {
   const ctx = useContext(AppPreferencesContext);
   if (!ctx) {
-    throw new Error("useAppPreferences must be used within AppPreferencesProvider");
+    throw new Error(
+      "useAppPreferences must be used within AppPreferencesProvider"
+    );
   }
   return ctx;
 }

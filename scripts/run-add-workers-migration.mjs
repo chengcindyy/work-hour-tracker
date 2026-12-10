@@ -27,8 +27,8 @@ async function run() {
   const sql = readFileSync(migrationPath, "utf-8");
   const statements = sql
     .split(/--> statement-breakpoint\n?/)
-    .map((s) => s.replace(/^\s*--[^\n]*\n?/gm, "").trim())
-    .filter((s) => s.length > 0);
+    .map(s => s.replace(/^\s*--[^\n]*\n?/gm, "").trim())
+    .filter(s => s.length > 0);
 
   const client = new pg.Client({ connectionString });
   await client.connect();

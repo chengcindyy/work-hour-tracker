@@ -103,12 +103,22 @@ export const workRecords = pgTable("workRecords", {
   serviceTypeId: integer("serviceTypeId").references(() => serviceTypes.id), // Commission pay or legacy rows; hourly pay uses line items
   workDate: date("workDate").notNull(), // Work date
   hours: numeric("hours", { precision: 10, scale: 2 }), // Commission pay or legacy rows; hourly pay uses line items
-  cashTips: numeric("cashTips", { precision: 10, scale: 2 }).default("0").notNull(), // Cash tips
-  cardTips: numeric("cardTips", { precision: 10, scale: 2 }).default("0").notNull(), // Card tips
+  cashTips: numeric("cashTips", { precision: 10, scale: 2 })
+    .default("0")
+    .notNull(), // Cash tips
+  cardTips: numeric("cardTips", { precision: 10, scale: 2 })
+    .default("0")
+    .notNull(), // Card tips
   hourlyPay: numeric("hourlyPay", { precision: 10, scale: 2 }), // Commission pay or legacy rows; hourly pay uses line items
   serviceAmount: numeric("serviceAmount", { precision: 10, scale: 2 }), // Service total (commission pay)
-  shopCommissionAmount: numeric("shopCommissionAmount", { precision: 10, scale: 2 }), // Shop's commission amount (commission pay)
-  totalEarnings: numeric("totalEarnings", { precision: 10, scale: 2 }).notNull(), // Total earnings
+  shopCommissionAmount: numeric("shopCommissionAmount", {
+    precision: 10,
+    scale: 2,
+  }), // Shop's commission amount (commission pay)
+  totalEarnings: numeric("totalEarnings", {
+    precision: 10,
+    scale: 2,
+  }).notNull(), // Total earnings
   notes: text("notes"), // Notes
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
@@ -153,7 +163,8 @@ export const notificationSettings = pgTable("notificationSettings", {
 });
 
 export type NotificationSetting = typeof notificationSettings.$inferSelect;
-export type InsertNotificationSetting = typeof notificationSettings.$inferInsert;
+export type InsertNotificationSetting =
+  typeof notificationSettings.$inferInsert;
 
 /**
  * Web Push subscriptions: one per user device
@@ -184,7 +195,9 @@ export const userPreferences = pgTable("userPreferences", {
   uiLocale: varchar("uiLocale", { length: 16 }).notNull().default("zh-TW"),
   currencyCode: varchar("currencyCode", { length: 8 }).notNull().default("CAD"),
   /** IANA time zone for the business calendar and reminder scheduling */
-  timeZone: varchar("timeZone", { length: 64 }).notNull().default("America/Vancouver"),
+  timeZone: varchar("timeZone", { length: 64 })
+    .notNull()
+    .default("America/Vancouver"),
   defaultWorkerId: integer("defaultWorkerId").references(() => workers.id, {
     onDelete: "set null",
   }),

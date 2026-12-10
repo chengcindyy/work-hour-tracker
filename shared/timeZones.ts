@@ -76,7 +76,7 @@ export function formatUtcOffsetLabel(
   });
   const part = formatter
     .formatToParts(at)
-    .find((p) => p.type === "timeZoneName")?.value;
+    .find(p => p.type === "timeZoneName")?.value;
   if (!part) return "";
   const normalized = part.replace(/^GMT/i, "UTC");
   return `(${normalized})`;
@@ -91,9 +91,9 @@ export function getTodayYmdInTimeZone(timeZone: string): string {
     day: "2-digit",
   });
   const parts = formatter.formatToParts(new Date());
-  const year = parts.find((p) => p.type === "year")?.value ?? "0000";
-  const month = parts.find((p) => p.type === "month")?.value ?? "01";
-  const day = parts.find((p) => p.type === "day")?.value ?? "01";
+  const year = parts.find(p => p.type === "year")?.value ?? "0000";
+  const month = parts.find(p => p.type === "month")?.value ?? "01";
+  const day = parts.find(p => p.type === "day")?.value ?? "01";
   return `${year}-${month}-${day}`;
 }
 

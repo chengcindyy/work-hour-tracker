@@ -22,7 +22,10 @@ export const formatPickerDateSlash = (d: Date) =>
   appTime.formatPickerDateSlash(DEFAULT_USER_TIME_ZONE, d);
 export const vancouverCurrentMonthPickerRange = () =>
   appTime.currentMonthPickerRange(DEFAULT_USER_TIME_ZONE);
-export const vancouverMonthPickerRangeOffset = (baseYmd: string, monthDelta: number) =>
+export const vancouverMonthPickerRangeOffset = (
+  baseYmd: string,
+  monthDelta: number
+) =>
   appTime.monthPickerRangeOffset(DEFAULT_USER_TIME_ZONE, baseYmd, monthDelta);
 export const ymdToPickerDate = (ymd: string) =>
   appTime.ymdToPickerDate(DEFAULT_USER_TIME_ZONE, ymd);

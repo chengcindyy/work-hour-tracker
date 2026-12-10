@@ -10,7 +10,11 @@ export async function ensureDevUser(): Promise<void> {
   const db = await getDb();
   if (!db) return;
 
-  const [existing] = await db.select().from(users).where(eq(users.id, 1)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, 1))
+    .limit(1);
   const [existingByOpenId] = await db
     .select()
     .from(users)

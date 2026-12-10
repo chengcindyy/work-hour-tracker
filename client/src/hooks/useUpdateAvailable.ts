@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 const STORAGE_KEY = "app-last-known-version";
-const clientVersion = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0";
+const clientVersion =
+  typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0";
 
 function getStoredVersion(): string | null {
   try {
@@ -50,7 +51,8 @@ export function useUpdateAvailable() {
   });
 
   const serverVersion = data?.version ?? "0";
-  const liveUpdate = !isLoading && serverVersion !== "0" && serverVersion !== clientVersion;
+  const liveUpdate =
+    !isLoading && serverVersion !== "0" && serverVersion !== clientVersion;
   const hasUpdate = updatedFromStored || liveUpdate;
 
   const markUpdateAcknowledged = () => {

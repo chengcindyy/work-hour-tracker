@@ -26,7 +26,10 @@ function isPortAvailable(port: number, host: string): Promise<boolean> {
   });
 }
 
-async function findAvailablePort(startPort: number, host: string): Promise<number> {
+async function findAvailablePort(
+  startPort: number,
+  host: string
+): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
     if (await isPortAvailable(port, host)) {
       return port;
@@ -51,7 +54,11 @@ async function startServer() {
       return res.json({ version: "0" });
     }
     try {
-      const versionPath = path.join(import.meta.dirname, "public", "version.json");
+      const versionPath = path.join(
+        import.meta.dirname,
+        "public",
+        "version.json"
+      );
       if (fs.existsSync(versionPath)) {
         const data = fs.readFileSync(versionPath, "utf-8");
         res.json(JSON.parse(data));
@@ -91,7 +98,9 @@ async function startServer() {
   }
 
   server.listen(port, host, () => {
-    console.log(`Server running on http://localhost:${port}/ (bound to ${host})`);
+    console.log(
+      `Server running on http://localhost:${port}/ (bound to ${host})`
+    );
     if (isPushConfigured()) {
       if (isQStashReminderConfigured()) {
         console.log("[Push] QStash reminder scheduling enabled");
