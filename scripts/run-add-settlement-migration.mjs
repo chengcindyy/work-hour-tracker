@@ -1,8 +1,8 @@
 /**
- * 執行「結算設定」migration。
- * 新增 shops.settlementType、settlementDates、settlementAnchorDate、settlementCycleDays。
+ * Run the settlement settings migration.
+ * Adds shops.settlementType, settlementDates, settlementAnchorDate, settlementCycleDays.
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-add-settlement-migration.mjs
  */
 
@@ -28,7 +28,9 @@ async function run() {
     for (let i = 0; i < statements.length; i++) {
       const stmt = statements[i];
       if (!stmt) continue;
-      console.log(`[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 60)}...`);
+      console.log(
+        `[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 60)}...`
+      );
       await client.query(stmt);
     }
     console.log("Migration add-settlement completed successfully.");

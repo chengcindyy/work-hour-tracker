@@ -15,7 +15,7 @@ function ymd(date: Date): string {
 }
 
 function ranges(periods: SettlementPeriod[]): string[] {
-  return periods.map((p) => `${ymd(p.startDate)}..${ymd(p.endDate)}`);
+  return periods.map(p => `${ymd(p.startDate)}..${ymd(p.endDate)}`);
 }
 
 function day(dateStr: string): Date {
@@ -26,11 +26,20 @@ function day(dateStr: string): Date {
 /** Every calendar day of the year should fall in exactly one period. */
 function expectFullCoverage(shop: ShopSettlementConfig, year: number) {
   const periods = getSettlementPeriods(shop, year);
-  for (let d = new Date(year, 0, 1); d.getFullYear() === year; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+  for (
+    let d = new Date(year, 0, 1);
+    d.getFullYear() === year;
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+  ) {
     const matches = periods.filter(
-      (p) => p.startDate.getTime() <= d.getTime() && d.getTime() <= p.endDate.getTime()
+      p =>
+        p.startDate.getTime() <= d.getTime() &&
+        d.getTime() <= p.endDate.getTime()
     );
-    expect(matches.length, `day ${ymd(d)} should be in exactly one period`).toBe(1);
+    expect(
+      matches.length,
+      `day ${ymd(d)} should be in exactly one period`
+    ).toBe(1);
   }
 }
 
@@ -57,7 +66,9 @@ describe("getSettlementPeriods", () => {
     });
 
     it("handles February in a leap year", () => {
-      expect(ranges(getSettlementPeriods(shop, 2028))[1]).toBe("2028-02-01..2028-02-29");
+      expect(ranges(getSettlementPeriods(shop, 2028))[1]).toBe(
+        "2028-02-01..2028-02-29"
+      );
     });
 
     it("covers every day of the year", () => {
@@ -66,7 +77,11 @@ describe("getSettlementPeriods", () => {
   });
 
   describe("fixed_dates", () => {
-    const shop = { ...base, settlementType: "fixed_dates" as const, settlementDates: "[8,23]" };
+    const shop = {
+      ...base,
+      settlementType: "fixed_dates" as const,
+      settlementDates: "[8,23]",
+    };
 
     it("splits each month at the settlement days", () => {
       const r = ranges(getSettlementPeriods(shop, 2026));
@@ -76,7 +91,9 @@ describe("getSettlementPeriods", () => {
     });
 
     it("includes the period that starts in late December and ends next January", () => {
-      expect(ranges(getSettlementPeriods(shop, 2026))).toContain("2026-12-24..2027-01-08");
+      expect(ranges(getSettlementPeriods(shop, 2026))).toContain(
+        "2026-12-24..2027-01-08"
+      );
     });
 
     it("caps settlement day 31 to the last day of shorter months", () => {
@@ -88,14 +105,18 @@ describe("getSettlementPeriods", () => {
     });
 
     it("ignores invalid settlement days and malformed JSON", () => {
-      expect(getSettlementPeriods({ ...shop, settlementDates: "[0, 40]" }, 2026)).toEqual([]);
-      expect(getSettlementPeriods({ ...shop, settlementDates: "not json" }, 2026)).toEqual([]);
+      expect(
+        getSettlementPeriods({ ...shop, settlementDates: "[0, 40]" }, 2026)
+      ).toEqual([]);
+      expect(
+        getSettlementPeriods({ ...shop, settlementDates: "not json" }, 2026)
+      ).toEqual([]);
     });
 
     it("sorts unsorted settlement days", () => {
-      expect(getSettlementPeriods({ ...shop, settlementDates: "[23,8]" }, 2026)).toEqual(
-        getSettlementPeriods(shop, 2026)
-      );
+      expect(
+        getSettlementPeriods({ ...shop, settlementDates: "[23,8]" }, 2026)
+      ).toEqual(getSettlementPeriods(shop, 2026));
     });
 
     it("covers every day of the year", () => {
@@ -119,7 +140,9 @@ describe("getSettlementPeriods", () => {
     });
 
     it("includes the period that started last year, clipped to Jan 1", () => {
-      expect(ranges(getSettlementPeriods(shop, 2026))[0]).toBe("2026-01-01..2026-01-04");
+      expect(ranges(getSettlementPeriods(shop, 2026))[0]).toBe(
+        "2026-01-01..2026-01-04"
+      );
     });
 
     it("works for years before the anchor date", () => {
@@ -128,17 +151,28 @@ describe("getSettlementPeriods", () => {
     });
 
     it("returns nothing for an invalid anchor date", () => {
-      expect(getSettlementPeriods({ ...shop, settlementAnchorDate: "not-a-date" }, 2026)).toEqual([]);
+      expect(
+        getSettlementPeriods(
+          { ...shop, settlementAnchorDate: "not-a-date" },
+          2026
+        )
+      ).toEqual([]);
     });
 
     it("clamps cycle length to 1–31 days", () => {
-      const periods = getSettlementPeriods({ ...shop, settlementCycleDays: 100 }, 2026);
+      const periods = getSettlementPeriods(
+        { ...shop, settlementCycleDays: 100 },
+        2026
+      );
       expect(ranges(periods)).toContain("2026-01-05..2026-02-04");
     });
 
     it("covers every day of the year, across daylight saving changes", () => {
       expectFullCoverage(shop, 2026);
-      expectFullCoverage({ ...shop, settlementCycleDays: 7, settlementAnchorDate: "2026-03-09" }, 2026);
+      expectFullCoverage(
+        { ...shop, settlementCycleDays: 7, settlementAnchorDate: "2026-03-09" },
+        2026
+      );
     });
   });
 });

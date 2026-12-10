@@ -10,11 +10,16 @@ export function useAppTime() {
       timeZone,
       todayYmd: () => appTime.todayYmd(timeZone),
       dateToYmd: (d: Date) => appTime.dateToYmd(timeZone, d),
-      getCalendarPartsInZone: (d?: Date) => appTime.getCalendarPartsInZone(timeZone, d),
-      formatWorkDateSlash: (ymd: string) => appTime.formatWorkDateSlash(timeZone, ymd),
-      formatWorkWeekdayLong: (ymd: string) => appTime.formatWorkWeekdayLong(timeZone, ymd),
-      formatWorkWeekdayShort: (ymd: string) => appTime.formatWorkWeekdayShort(timeZone, ymd),
-      formatPickerDateSlash: (d: Date) => appTime.formatPickerDateSlash(timeZone, d),
+      getCalendarPartsInZone: (d?: Date) =>
+        appTime.getCalendarPartsInZone(timeZone, d),
+      formatWorkDateSlash: (ymd: string) =>
+        appTime.formatWorkDateSlash(timeZone, ymd),
+      formatWorkWeekdayLong: (ymd: string) =>
+        appTime.formatWorkWeekdayLong(timeZone, ymd),
+      formatWorkWeekdayShort: (ymd: string) =>
+        appTime.formatWorkWeekdayShort(timeZone, ymd),
+      formatPickerDateSlash: (d: Date) =>
+        appTime.formatPickerDateSlash(timeZone, d),
       currentMonthPickerRange: () => appTime.currentMonthPickerRange(timeZone),
       monthPickerRangeOffset: (baseYmd: string, monthDelta: number) =>
         appTime.monthPickerRangeOffset(timeZone, baseYmd, monthDelta),

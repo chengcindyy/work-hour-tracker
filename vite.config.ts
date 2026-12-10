@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 
 const PROJECT_ROOT = import.meta.dirname;
 
-/** 建置時產生版本號，供客戶端與伺服器比對是否有更新；並注入 icon cache-busting */
+/** Stamp a build version so clients can detect new deploys; also cache-bust icons */
 function vitePluginVersion(): Plugin {
   const version = String(Date.now());
   return {
@@ -33,18 +33,18 @@ function vitePluginVersion(): Plugin {
             ...icon,
             src: icon.src.includes("?") ? icon.src : `${icon.src}?v=${version}`,
           }));
-          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
+          fs.writeFileSync(
+            manifestPath,
+            JSON.stringify(manifest, null, 2),
+            "utf-8"
+          );
         }
       }
     },
   };
 }
 
-const plugins = [
-  react(),
-  tailwindcss(),
-  vitePluginVersion(),
-];
+const plugins = [react(), tailwindcss(), vitePluginVersion()];
 
 export default defineConfig({
   plugins,

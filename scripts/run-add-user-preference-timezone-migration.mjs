@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 執行 userPreferences.timeZone migration。
+ * Run the userPreferences.timeZone migration.
  */
 
 import "dotenv/config";
@@ -22,10 +22,14 @@ async function run() {
     for (let i = 0; i < statements.length; i++) {
       const stmt = statements[i];
       if (!stmt) continue;
-      console.log(`[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 80)}...`);
+      console.log(
+        `[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 80)}...`
+      );
       await client.query(stmt);
     }
-    console.log("Migration add-user-preference-timezone completed successfully.");
+    console.log(
+      "Migration add-user-preference-timezone completed successfully."
+    );
   } catch (err) {
     console.error("Migration failed:", err.message);
     process.exit(1);

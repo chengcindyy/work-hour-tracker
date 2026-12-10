@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * 執行 pushSubscriptions 表遷移
- * 適用於：資料庫已存在，只需新增 pushSubscriptions 表
- * 執行：pnpm run db:migrate-add-push-subscriptions
+ * Run the pushSubscriptions table migration
+ * For an existing database that only needs the pushSubscriptions table
+ * Usage: pnpm run db:migrate-add-push-subscriptions
  */
 import "dotenv/config";
 import pg from "pg";
@@ -24,12 +24,12 @@ async function main() {
   try {
     await client.connect();
     await client.query(sql);
-    console.log("pushSubscriptions 表遷移完成");
+    console.log("pushSubscriptions migration complete");
   } catch (err) {
     if (err.message?.includes("already exists")) {
-      console.log("pushSubscriptions 表已存在，跳過");
+      console.log("pushSubscriptions table already exists, skipping");
     } else {
-      console.error("遷移失敗:", err);
+      console.error("Migration failed:", err);
       process.exit(1);
     }
   } finally {

@@ -40,8 +40,8 @@ export function getSessionCookieOptions(
   //       : undefined;
 
   const secure = isSecureRequest(req);
-  // sameSite: "none" 必須搭配 secure: true，否則瀏覽器會拒絕儲存
-  // localhost (http) 時用 "lax" 才能正常設定 cookie
+  // sameSite "none" requires secure: true, or the browser rejects the cookie
+  // On http://localhost use "lax" so the cookie can be set
   const sameSite = secure ? ("none" as const) : ("lax" as const);
 
   return {

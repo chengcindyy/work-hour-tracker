@@ -39,7 +39,7 @@ export function useAuth(options?: UseAuthOptions) {
     } finally {
       utils.auth.me.setData(undefined, null);
       void utils.auth.me.invalidate();
-      // 登出後導向首頁（不 await invalidate，立即導向）
+      // Redirect home right after logout (don't wait for invalidate)
       window.location.href = "/";
     }
   }, [logoutMutation, utils]);
@@ -66,7 +66,7 @@ export function useAuth(options?: UseAuthOptions) {
     if (typeof window === "undefined") return;
     if (window.location.pathname === redirectPath) return;
 
-    window.location.href = redirectPath
+    window.location.href = redirectPath;
   }, [
     redirectOnUnauthenticated,
     redirectPath,

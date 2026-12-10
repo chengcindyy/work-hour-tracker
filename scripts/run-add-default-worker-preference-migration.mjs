@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 執行「預設成員偏好」migration。
- * 新增 userPreferences.defaultWorkerId。
+ * Run the default-member preference migration.
+ * Adds userPreferences.defaultWorkerId.
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-add-default-worker-preference-migration.mjs
  */
 
@@ -28,10 +28,14 @@ async function run() {
     for (let i = 0; i < statements.length; i++) {
       const stmt = statements[i];
       if (!stmt) continue;
-      console.log(`[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 80)}...`);
+      console.log(
+        `[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 80)}...`
+      );
       await client.query(stmt);
     }
-    console.log("Migration add-default-worker-preference completed successfully.");
+    console.log(
+      "Migration add-default-worker-preference completed successfully."
+    );
   } catch (err) {
     console.error("Migration failed:", err.message);
     process.exit(1);

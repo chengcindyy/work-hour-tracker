@@ -21,7 +21,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export type ShopsManagerVariant = "page" | "embedded";
 
-export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVariant }) {
+export function ShopsManager({
+  variant = "page",
+}: {
+  variant?: ShopsManagerVariant;
+}) {
   const { t, i18n } = useTranslation();
   const { formatMoney: formatCurrency } = useAppPreferences();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -37,13 +41,17 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
     settlementCycleDays: "",
   });
 
-  const [ratesDialogShopId, setRatesDialogShopId] = useState<number | null>(null);
+  const [ratesDialogShopId, setRatesDialogShopId] = useState<number | null>(
+    null
+  );
   const [ratesFormData, setRatesFormData] = useState({
     name: "",
     hourlyPay: "",
     description: "",
   });
-  const [editingServiceTypeId, setEditingServiceTypeId] = useState<number | null>(null);
+  const [editingServiceTypeId, setEditingServiceTypeId] = useState<
+    number | null
+  >(null);
 
   const { selectedWorkerId } = useWorkerSelection();
   const { data: shops, isLoading } = trpc.shops.list.useQuery(
@@ -55,8 +63,11 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
   const deleteShopMutation = trpc.shops.delete.useMutation();
   const utils = trpc.useUtils();
 
-  const ratesDialogShop = ratesDialogShopId ? shops?.find((s) => s.id === ratesDialogShopId) : null;
-  const isRatesDialogCommission = (ratesDialogShop as any)?.payType === "commission";
+  const ratesDialogShop = ratesDialogShopId
+    ? shops?.find(s => s.id === ratesDialogShopId)
+    : null;
+  const isRatesDialogCommission =
+    (ratesDialogShop as any)?.payType === "commission";
 
   const { data: serviceTypes } = trpc.serviceTypes.listByShop.useQuery(
     ratesDialogShopId && selectedWorkerId != null
@@ -91,25 +102,37 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
   const handleOpenDialog = (shop?: any) => {
     if (shop) {
       setEditingShop(shop);
-      const payType = (shop.payType as string) === "commission" ? "commission" : "hourly";
-      const rate = shop.shopCommissionRate != null ? parseFloat(shop.shopCommissionRate as string) : 0;
+      const payType =
+        (shop.payType as string) === "commission" ? "commission" : "hourly";
+      const rate =
+        shop.shopCommissionRate != null
+          ? parseFloat(shop.shopCommissionRate as string)
+          : 0;
       const st = shop.settlementType as string | null;
       let settlementDatesInput = "";
       if (shop.settlementDates) {
         try {
           const arr = JSON.parse(shop.settlementDates) as number[];
-          if (Array.isArray(arr)) settlementDatesInput = arr.sort((a, b) => a - b).join(", ");
+          if (Array.isArray(arr))
+            settlementDatesInput = arr.sort((a, b) => a - b).join(", ");
         } catch {}
       }
       setFormData({
         name: shop.name,
         description: shop.description || "",
         payType,
-        shopCommissionRatePct: payType === "commission" && rate > 0 ? (rate * 100).toString() : "",
-        settlementType: st === "fixed_dates" || st === "month_end" || st === "cycle" ? st : null,
+        shopCommissionRatePct:
+          payType === "commission" && rate > 0 ? (rate * 100).toString() : "",
+        settlementType:
+          st === "fixed_dates" || st === "month_end" || st === "cycle"
+            ? st
+            : null,
         settlementDatesInput,
         settlementAnchorDate: (shop.settlementAnchorDate as string) || "",
-        settlementCycleDays: shop.settlementCycleDays != null ? String(shop.settlementCycleDays) : "",
+        settlementCycleDays:
+          shop.settlementCycleDays != null
+            ? String(shop.settlementCycleDays)
+            : "",
       });
     } else {
       setEditingShop(null);
@@ -157,8 +180,8 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
     if (formData.settlementType === "fixed_dates") {
       const dates = formData.settlementDatesInput
         .split(/[,，\s]+/)
-        .map((s) => parseInt(s.trim(), 10))
-        .filter((n) => !isNaN(n) && n >= 1 && n <= 31);
+        .map(s => parseInt(s.trim(), 10))
+        .filter(n => !isNaN(n) && n >= 1 && n <= 31);
       const unique = Array.from(new Set(dates)).sort((a, b) => a - b);
       if (unique.length === 0) {
         toast.error(t("shops.toastFixedDates"));
@@ -187,12 +210,14 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
 
     const uniqueDates =
       formData.settlementType === "fixed_dates"
-        ? Array.from(new Set(
-            formData.settlementDatesInput
-              .split(/[,，\s]+/)
-              .map((s) => parseInt(s.trim(), 10))
-              .filter((n) => !isNaN(n) && n >= 1 && n <= 31)
-          )).sort((a, b) => a - b)
+        ? Array.from(
+            new Set(
+              formData.settlementDatesInput
+                .split(/[,，\s]+/)
+                .map(s => parseInt(s.trim(), 10))
+                .filter(n => !isNaN(n) && n >= 1 && n <= 31)
+            )
+          ).sort((a, b) => a - b)
         : undefined;
 
     const settlementPayload: Record<string, unknown> = {
@@ -207,7 +232,10 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
       settlementPayload.settlementCycleDays = null;
     } else if (formData.settlementType === "cycle") {
       settlementPayload.settlementAnchorDate = formData.settlementAnchorDate;
-      settlementPayload.settlementCycleDays = parseInt(formData.settlementCycleDays, 10);
+      settlementPayload.settlementCycleDays = parseInt(
+        formData.settlementCycleDays,
+        10
+      );
     } else {
       settlementPayload.settlementAnchorDate = null;
       settlementPayload.settlementCycleDays = null;
@@ -247,7 +275,10 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
     if (selectedWorkerId == null) return;
     if (confirm(t("shops.deleteConfirm"))) {
       try {
-        await deleteShopMutation.mutateAsync({ shopId, workerId: selectedWorkerId });
+        await deleteShopMutation.mutateAsync({
+          shopId,
+          workerId: selectedWorkerId,
+        });
         toast.success(t("shops.toastShopDeleted"));
         utils.shops.list.invalidate();
       } catch {
@@ -282,7 +313,9 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
       toast.error(t("shops.toastServiceNameRequired"));
       return;
     }
-    const hourlyPay = isRatesDialogCommission ? 0 : parseFloat(ratesFormData.hourlyPay);
+    const hourlyPay = isRatesDialogCommission
+      ? 0
+      : parseFloat(ratesFormData.hourlyPay);
     if (!isRatesDialogCommission && (isNaN(hourlyPay) || hourlyPay <= 0)) {
       toast.error(t("shops.toastHourlyInvalid"));
       return;
@@ -322,7 +355,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
 
   return (
     <div className={variant === "embedded" ? "space-y-4" : "space-y-6"}>
-      {/* 標題和按鈕 */}
+      {/* Header and actions */}
       <div
         className={
           variant === "page"
@@ -331,7 +364,9 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
         }
       >
         {variant === "page" && (
-          <h1 className="text-3xl font-bold text-foreground">{t("shops.title")}</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            {t("shops.title")}
+          </h1>
         )}
         <Button
           onClick={() => handleOpenDialog()}
@@ -348,104 +383,111 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
           <p className="text-muted-foreground">{t("shops.selectMemberHint")}</p>
         </Card>
       ) : (
-      <>
-      {/* 店家列表 */}
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="loading-spinner" />
-        </div>
-      ) : shops && shops.length > 0 ? (
-        <div className="grid-auto-fit">
-          {shops.map((shop) => (
-            <Card key={shop.id} className="p-6 space-y-4">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <Store className="w-8 h-8 text-primary opacity-60" />
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-foreground">{shop.name}</h3>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-slate-500 text-white">
-                        {(shop as any).payType === "commission"
-                          ? t("shops.payTypeCommission")
-                          : t("shops.payTypeHourly")}
-                      </span>
-                      {(shop as any).settlementType && (
-                        <span className="text-xs px-2 py-0.5 rounded-full border border-blue-200 bg-blue-50 font-medium text-blue-700">
-                          {settlementBadgeForShop(shop)}
-                        </span>
-                      )}
+        <>
+          {/* Shop list */}
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <div className="loading-spinner" />
+            </div>
+          ) : shops && shops.length > 0 ? (
+            <div className="grid-auto-fit">
+              {shops.map(shop => (
+                <Card key={shop.id} className="p-6 space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <Store className="w-8 h-8 text-primary opacity-60" />
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold text-foreground">
+                            {shop.name}
+                          </h3>
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-500 text-white">
+                            {(shop as any).payType === "commission"
+                              ? t("shops.payTypeCommission")
+                              : t("shops.payTypeHourly")}
+                          </span>
+                          {(shop as any).settlementType && (
+                            <span className="text-xs px-2 py-0.5 rounded-full border border-blue-200 bg-blue-50 font-medium text-blue-700">
+                              {settlementBadgeForShop(shop)}
+                            </span>
+                          )}
+                        </div>
+                        {shop.description && (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {shop.description}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    {shop.description && (
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {shop.description}
-                      </p>
-                    )}
                   </div>
-                </div>
-              </div>
 
-              <div className="flex gap-2 pt-2">
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenRatesDialog(shop.id)}
+                      className="flex-1"
+                    >
+                      <DollarSign className="w-4 h-4 mr-1" />
+                      {(shop as any).payType === "commission"
+                        ? t("shops.btnServiceTypes")
+                        : t("shops.btnRates")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenDialog(shop)}
+                      className="flex-1"
+                    >
+                      <Edit2 className="w-4 h-4 mr-1" />
+                      {t("shops.edit")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(shop.id)}
+                      className="flex-1 text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4 mr-1" />
+                      {t("shops.delete")}
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="p-12">
+              <div className="empty-state">
+                <Store className="empty-state-icon" />
+                <div className="empty-state-title">{t("shops.emptyTitle")}</div>
+                <div className="empty-state-description">
+                  {t("shops.emptyDesc")}
+                </div>
                 <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleOpenRatesDialog(shop.id)}
-                  className="flex-1"
+                  onClick={() => handleOpenDialog()}
+                  className="mt-4 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
-                  <DollarSign className="w-4 h-4 mr-1" />
-                  {(shop as any).payType === "commission"
-                    ? t("shops.btnServiceTypes")
-                    : t("shops.btnRates")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleOpenDialog(shop)}
-                  className="flex-1"
-                >
-                  <Edit2 className="w-4 h-4 mr-1" />
-                  {t("shops.edit")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleDelete(shop.id)}
-                  className="flex-1 text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  {t("shops.delete")}
+                  {t("shops.addShop")}
                 </Button>
               </div>
             </Card>
-          ))}
-        </div>
-      ) : (
-        <Card className="p-12">
-          <div className="empty-state">
-            <Store className="empty-state-icon" />
-            <div className="empty-state-title">{t("shops.emptyTitle")}</div>
-            <div className="empty-state-description">{t("shops.emptyDesc")}</div>
-            <Button
-              onClick={() => handleOpenDialog()}
-              className="mt-4 bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {t("shops.addShop")}
-            </Button>
-          </div>
-        </Card>
+          )}
+        </>
       )}
 
-      </>
-      )}
-
-      {/* 新增/編輯對話框 */}
+      {/* Add / edit dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editingShop ? t("shops.dialogEditTitle") : t("shops.dialogAddTitle")}
+              {editingShop
+                ? t("shops.dialogEditTitle")
+                : t("shops.dialogAddTitle")}
             </DialogTitle>
             <DialogDescription>
-              {editingShop ? t("shops.dialogEditDesc") : t("shops.dialogAddDesc")}
+              {editingShop
+                ? t("shops.dialogEditDesc")
+                : t("shops.dialogAddDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -455,18 +497,20 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
               <Input
                 placeholder={t("shops.shopNamePlaceholder")}
                 value={formData.name}
-                onChange={(e) =>
+                onChange={e =>
                   setFormData({ ...formData, name: e.target.value })
                 }
               />
             </div>
 
             <div className="form-group">
-              <label className="form-label">{t("shops.descriptionLabel")}</label>
+              <label className="form-label">
+                {t("shops.descriptionLabel")}
+              </label>
               <Textarea
                 placeholder={t("shops.descriptionPlaceholder")}
                 value={formData.description}
-                onChange={(e) =>
+                onChange={e =>
                   setFormData({ ...formData, description: e.target.value })
                 }
                 rows={3}
@@ -477,25 +521,39 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
               <label className="form-label">{t("shops.payTypeLabel")}</label>
               <RadioGroup
                 value={formData.payType}
-                onValueChange={(v) =>
-                  setFormData({ ...formData, payType: v as "hourly" | "commission", shopCommissionRatePct: v === "commission" ? formData.shopCommissionRatePct : "" })
+                onValueChange={v =>
+                  setFormData({
+                    ...formData,
+                    payType: v as "hourly" | "commission",
+                    shopCommissionRatePct:
+                      v === "commission" ? formData.shopCommissionRatePct : "",
+                  })
                 }
                 className="flex gap-2"
               >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="hourly" id="payType-hourly" />
-                  <Label htmlFor="payType-hourly" className="cursor-pointer">{t("shops.payHourly")}</Label>
+                  <Label htmlFor="payType-hourly" className="cursor-pointer">
+                    {t("shops.payHourly")}
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="commission" id="payType-commission" />
-                  <Label htmlFor="payType-commission" className="cursor-pointer">{t("shops.payCommission")}</Label>
+                  <Label
+                    htmlFor="payType-commission"
+                    className="cursor-pointer"
+                  >
+                    {t("shops.payCommission")}
+                  </Label>
                 </div>
               </RadioGroup>
             </div>
 
             {formData.payType === "commission" && (
               <div className="form-group">
-                <label className="form-label">{t("shops.commissionRateLabel")}</label>
+                <label className="form-label">
+                  {t("shops.commissionRateLabel")}
+                </label>
                 <div className="flex items-center gap-2">
                   <Input
                     type="number"
@@ -504,8 +562,11 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                     step="1"
                     placeholder={t("shops.commissionPlaceholder")}
                     value={formData.shopCommissionRatePct}
-                    onChange={(e) =>
-                      setFormData({ ...formData, shopCommissionRatePct: e.target.value })
+                    onChange={e =>
+                      setFormData({
+                        ...formData,
+                        shopCommissionRatePct: e.target.value,
+                      })
                     }
                   />
                   <span className="text-muted-foreground">%</span>
@@ -517,32 +578,49 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
               <label className="form-label">{t("shops.settlementLabel")}</label>
               <RadioGroup
                 value={formData.settlementType ?? "none"}
-                onValueChange={(v) =>
+                onValueChange={v =>
                   setFormData({
                     ...formData,
-                    settlementType: v === "none" ? null : (v as "fixed_dates" | "month_end" | "cycle"),
-                    settlementDatesInput: v === "fixed_dates" ? formData.settlementDatesInput : "",
-                    settlementAnchorDate: v === "cycle" ? formData.settlementAnchorDate : "",
-                    settlementCycleDays: v === "cycle" ? formData.settlementCycleDays : "",
+                    settlementType:
+                      v === "none"
+                        ? null
+                        : (v as "fixed_dates" | "month_end" | "cycle"),
+                    settlementDatesInput:
+                      v === "fixed_dates" ? formData.settlementDatesInput : "",
+                    settlementAnchorDate:
+                      v === "cycle" ? formData.settlementAnchorDate : "",
+                    settlementCycleDays:
+                      v === "cycle" ? formData.settlementCycleDays : "",
                   })
                 }
                 className="flex flex-col gap-2"
               >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="none" id="settlement-none" />
-                  <Label htmlFor="settlement-none" className="cursor-pointer">{t("shops.settlementNone")}</Label>
+                  <Label htmlFor="settlement-none" className="cursor-pointer">
+                    {t("shops.settlementNone")}
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="fixed_dates" id="settlement-fixed" />
-                  <Label htmlFor="settlement-fixed" className="cursor-pointer">{t("shops.settlementFixedOption")}</Label>
+                  <Label htmlFor="settlement-fixed" className="cursor-pointer">
+                    {t("shops.settlementFixedOption")}
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="month_end" id="settlement-month-end" />
-                  <Label htmlFor="settlement-month-end" className="cursor-pointer">{t("shops.settlementMonthEndOption")}</Label>
+                  <Label
+                    htmlFor="settlement-month-end"
+                    className="cursor-pointer"
+                  >
+                    {t("shops.settlementMonthEndOption")}
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="cycle" id="settlement-cycle" />
-                  <Label htmlFor="settlement-cycle" className="cursor-pointer">{t("shops.settlementCycleOption")}</Label>
+                  <Label htmlFor="settlement-cycle" className="cursor-pointer">
+                    {t("shops.settlementCycleOption")}
+                  </Label>
                 </div>
               </RadioGroup>
               {formData.settlementType === "fixed_dates" && (
@@ -550,35 +628,48 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                   className="mt-2"
                   placeholder={t("shops.fixedDatesPlaceholder")}
                   value={formData.settlementDatesInput}
-                  onChange={(e) =>
-                    setFormData({ ...formData, settlementDatesInput: e.target.value })
+                  onChange={e =>
+                    setFormData({
+                      ...formData,
+                      settlementDatesInput: e.target.value,
+                    })
                   }
                 />
               )}
               {formData.settlementType === "cycle" && (
                 <div className="mt-2 space-y-2">
                   <div>
-                    <label className="text-sm text-muted-foreground">{t("shops.anchorDateLabel")}</label>
+                    <label className="text-sm text-muted-foreground">
+                      {t("shops.anchorDateLabel")}
+                    </label>
                     <Input
                       type="date"
                       className="mt-1"
                       value={formData.settlementAnchorDate}
-                      onChange={(e) =>
-                        setFormData({ ...formData, settlementAnchorDate: e.target.value })
+                      onChange={e =>
+                        setFormData({
+                          ...formData,
+                          settlementAnchorDate: e.target.value,
+                        })
                       }
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-muted-foreground">週期天數</label>
+                    <label className="text-sm text-muted-foreground">
+                      {t("shops.cycleDaysLabel")}
+                    </label>
                     <Input
                       type="number"
                       min="1"
                       max="31"
-                      placeholder="例如：14（每兩週）"
+                      placeholder={t("shops.cycleDaysPlaceholder")}
                       className="mt-1"
                       value={formData.settlementCycleDays}
-                      onChange={(e) =>
-                        setFormData({ ...formData, settlementCycleDays: e.target.value })
+                      onChange={e =>
+                        setFormData({
+                          ...formData,
+                          settlementCycleDays: e.target.value,
+                        })
                       }
                     />
                   </div>
@@ -608,15 +699,18 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
         </DialogContent>
       </Dialog>
 
-      {/* 時薪設定 / 服務類型對話框 */}
+      {/* Hourly rates / service types dialog */}
       <Dialog
         open={!!ratesDialogShopId}
-        onOpenChange={(open) => !open && handleCloseRatesDialog()}
+        onOpenChange={open => !open && handleCloseRatesDialog()}
       >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {isRatesDialogCommission ? t("shops.ratesTitleCommission") : t("shops.ratesTitleHourly")} - {ratesDialogShop?.name ?? ""}
+              {isRatesDialogCommission
+                ? t("shops.ratesTitleCommission")
+                : t("shops.ratesTitleHourly")}{" "}
+              - {ratesDialogShop?.name ?? ""}
             </DialogTitle>
             <DialogDescription>
               {isRatesDialogCommission
@@ -626,12 +720,14 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
           </DialogHeader>
 
           <div className="space-y-4">
-            {/* 現有服務類型列表 */}
+            {/* Existing service types */}
             <div className="form-group">
-              <label className="form-label">{t("shops.existingListLabel")}</label>
+              <label className="form-label">
+                {t("shops.existingListLabel")}
+              </label>
               {serviceTypes && serviceTypes.length > 0 ? (
                 <ul className="rounded-md border border-input bg-muted/30 p-3 space-y-2">
-                  {serviceTypes.map((st) => (
+                  {serviceTypes.map(st => (
                     <li
                       key={st.id}
                       className="flex justify-between items-center text-sm cursor-pointer hover:bg-muted/60 rounded px-2 py-1"
@@ -639,7 +735,10 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                         setEditingServiceTypeId(st.id);
                         setRatesFormData({
                           name: st.name,
-                          hourlyPay: st.hourlyPay != null ? parseFloat(st.hourlyPay as any).toString() : "0",
+                          hourlyPay:
+                            st.hourlyPay != null
+                              ? parseFloat(st.hourlyPay as any).toString()
+                              : "0",
                           description: st.description || "",
                         });
                       }}
@@ -657,20 +756,24 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground py-2">{t("shops.noServiceTypes")}</p>
+                <p className="text-sm text-muted-foreground py-2">
+                  {t("shops.noServiceTypes")}
+                </p>
               )}
             </div>
 
-            {/* 新增 / 編輯 服務類型表單 */}
+            {/* Add / edit service type form */}
             <div className="form-group">
               <label className="form-label">
-                {editingServiceTypeId ? t("shops.labelEditService") : t("shops.labelAddService")}
+                {editingServiceTypeId
+                  ? t("shops.labelEditService")
+                  : t("shops.labelAddService")}
               </label>
               <div className="space-y-3">
                 <Input
                   placeholder={t("shops.serviceNamePh")}
                   value={ratesFormData.name}
-                  onChange={(e) =>
+                  onChange={e =>
                     setRatesFormData({ ...ratesFormData, name: e.target.value })
                   }
                 />
@@ -681,7 +784,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                     step="0.01"
                     placeholder={t("shops.hourlyPh")}
                     value={ratesFormData.hourlyPay}
-                    onChange={(e) =>
+                    onChange={e =>
                       setRatesFormData({
                         ...ratesFormData,
                         hourlyPay: e.target.value,
@@ -692,7 +795,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                 <Textarea
                   placeholder={t("shops.descOptionalPh")}
                   value={ratesFormData.description}
-                  onChange={(e) =>
+                  onChange={e =>
                     setRatesFormData({
                       ...ratesFormData,
                       description: e.target.value,

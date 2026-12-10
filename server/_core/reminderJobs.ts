@@ -25,7 +25,9 @@ export function buildAppOrigin(input: {
 export function isLoopbackAppOrigin(origin: string): boolean {
   try {
     const { hostname } = new URL(origin);
-    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+    return (
+      hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1"
+    );
   } catch {
     return false;
   }
@@ -36,7 +38,9 @@ export function parseReminderDays(raw: string): number[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((day): day is number => Number.isInteger(day) && day >= 0 && day <= 6)
+      .filter(
+        (day): day is number => Number.isInteger(day) && day >= 0 && day <= 6
+      )
       .sort((a, b) => a - b);
   } catch {
     return [];
@@ -45,7 +49,9 @@ export function parseReminderDays(raw: string): number[] {
 
 function normalizeReminderDays(reminderDays: number[]): number[] {
   return Array.from(
-    new Set(reminderDays.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))
+    new Set(
+      reminderDays.filter(day => Number.isInteger(day) && day >= 0 && day <= 6)
+    )
   ).sort((a, b) => a - b);
 }
 
@@ -124,7 +130,9 @@ export async function publishReminderJob(input: {
           Authorization: `Bearer ${ENV.qstashToken}`,
           "Content-Type": "application/json",
           "Upstash-Method": "POST",
-          "Upstash-Not-Before": String(Math.floor(scheduledFor.getTime() / 1000)),
+          "Upstash-Not-Before": String(
+            Math.floor(scheduledFor.getTime() / 1000)
+          ),
           "Upstash-Forward-Authorization": `Bearer ${ENV.reminderWebhookToken}`,
         },
       }
@@ -145,7 +153,9 @@ export async function publishReminderJob(input: {
   };
 }
 
-export async function cancelReminderJob(messageId?: string | null): Promise<void> {
+export async function cancelReminderJob(
+  messageId?: string | null
+): Promise<void> {
   if (!messageId || !isQStashReminderConfigured()) return;
 
   try {

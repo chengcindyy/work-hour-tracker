@@ -11,11 +11,12 @@ function getQueryParam(req: Request, key: string): string | undefined {
 }
 
 export function registerOAuthRoutes(app: Express) {
-  // 導向 Google OAuth 登入頁
+  // Redirect to the Google OAuth sign-in page
   app.get("/api/oauth/login", (req: Request, res: Response) => {
     if (!ENV.googleClientId || !ENV.googleClientSecret) {
       res.status(500).json({
-        error: "Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables.",
+        error:
+          "Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables.",
       });
       return;
     }
@@ -44,7 +45,10 @@ export function registerOAuthRoutes(app: Express) {
 
     try {
       const redirectUri = Buffer.from(state, "base64").toString("utf8");
-      const tokenResponse = await sdk.exchangeGoogleCodeForToken(code, redirectUri);
+      const tokenResponse = await sdk.exchangeGoogleCodeForToken(
+        code,
+        redirectUri
+      );
       const userInfo = await sdk.getGoogleUserInfo(tokenResponse.accessToken);
 
       if (!userInfo.openId) {
@@ -66,7 +70,10 @@ export function registerOAuthRoutes(app: Express) {
       });
 
       const cookieOptions = getSessionCookieOptions(req);
-      res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
+      res.cookie(COOKIE_NAME, sessionToken, {
+        ...cookieOptions,
+        maxAge: ONE_YEAR_MS,
+      });
 
       res.redirect(302, "/dashboard");
     } catch (error) {

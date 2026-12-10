@@ -1,11 +1,11 @@
 /**
- * 單獨執行 0002_add_service_types_worker migration。
- * 適用於：資料庫已存在（例如用過 db:push 或手動建表），
- * 但尚未套用 serviceTypes 與 worker 的關聯時。
+ * Run the 0002_add_service_types_worker migration on its own.
+ * For an existing database (e.g. created with db:push or by hand)
+ * that doesn't have the serviceTypes-to-worker relation yet.
  *
- * 使用方式（在專案根目錄）：
+ * Usage (from the project root):
  *   DATABASE_URL="postgresql://postgres:mysecretpassword@localhost:5432/work_hour_tracker" node scripts/run-add-service-types-worker-migration.mjs
- * 或先設定好 .env 的 DATABASE_URL 後：
+ * or, with DATABASE_URL set in .env:
  *   node scripts/run-add-service-types-worker-migration.mjs
  */
 
@@ -17,9 +17,9 @@ const connectionString =
   "postgresql://postgres:mysecretpassword@localhost:5432/work_hour_tracker";
 
 const statements = [
-  // 1. 若尚未存在，新增可為 NULL 的 workerId 欄位
+  // 1. Add a nullable workerId column if missing
   `ALTER TABLE "serviceTypes" ADD COLUMN IF NOT EXISTS "workerId" integer NULL;`,
-  // 2. 依照 shop 所屬的 user，將 serviceTypes 掛到該 user 底下的某個成員
+  // 2. Assign each service type to a member of the shop's owner
   `UPDATE "serviceTypes" st
    SET "workerId" = w.id
    FROM "shops" s
@@ -27,15 +27,15 @@ const statements = [
      ON w."ownerUserId" = s."userId"
    WHERE st."shopId" = s."id"
      AND st."workerId" IS NULL;`,
-  // 3. 對於仍然是 NULL 的情況，使用任意一個現有成員作為 fallback，避免 NOT NULL 失敗
+  // 3. Fall back to any existing member for remaining NULLs so NOT NULL doesn't fail
   `UPDATE "serviceTypes" st
    SET "workerId" = (
      SELECT w2.id FROM "workers" w2 ORDER BY w2.id LIMIT 1
    )
    WHERE st."workerId" IS NULL;`,
-  // 4. 將欄位改為 NOT NULL
+  // 4. Make the column NOT NULL
   `ALTER TABLE "serviceTypes" ALTER COLUMN "workerId" SET NOT NULL;`,
-  // 5. 加上外鍵約束（若尚未存在）
+  // 5. Add the foreign key if missing
   `ALTER TABLE "serviceTypes"
    ADD CONSTRAINT "serviceTypes_workerId_workers_id_fk"
    FOREIGN KEY ("workerId") REFERENCES "public"."workers"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;`,
@@ -52,7 +52,9 @@ async function run() {
       console.log(`[${i + 1}/${statements.length}] Running statement...`);
       await client.query(stmt);
     }
-    console.log("Migration 0002_add_service_types_worker completed successfully.");
+    console.log(
+      "Migration 0002_add_service_types_worker completed successfully."
+    );
   } catch (err) {
     console.error("Migration failed:", err.message);
     process.exit(1);
@@ -62,4 +64,3 @@ async function run() {
 }
 
 run();
-

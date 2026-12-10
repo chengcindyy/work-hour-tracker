@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 執行 QStash reminder state migration。
- * 新增 notificationSettings.reminderJobId / reminderScheduleToken。
+ * Run the QStash reminder state migration.
+ * Adds notificationSettings.reminderJobId and reminderScheduleToken.
  */
 
 import "dotenv/config";
@@ -24,7 +24,9 @@ async function run() {
     for (let i = 0; i < statements.length; i++) {
       const stmt = statements[i];
       if (!stmt) continue;
-      console.log(`[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 80)}...`);
+      console.log(
+        `[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 80)}...`
+      );
       await client.query(stmt);
     }
     console.log("Migration add-qstash-reminder-state completed successfully.");

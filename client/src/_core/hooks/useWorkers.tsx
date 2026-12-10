@@ -2,13 +2,15 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 
 type WorkersContextValue = {
-  workers: any[]; // TRPC 型別推論自 hooks，這裡用 any 簡化前端型別依賴
+  workers: any[]; // tRPC infers this type from the hooks; `any` keeps this context decoupled
   selectedWorkerId: number | null;
   setSelectedWorkerId: (id: number | null) => void;
   isLoading: boolean;
 };
 
-const WorkersContext = createContext<WorkersContextValue | undefined>(undefined);
+const WorkersContext = createContext<WorkersContextValue | undefined>(
+  undefined
+);
 
 const SELECTED_WORKER_KEY = "selected-worker-id";
 let hasAppliedDefaultWorkerThisSession = false;
@@ -23,11 +25,11 @@ export function WorkersProvider({ children }: { children: React.ReactNode }) {
   const { data: workers = [], isLoading } = trpc.workers.list.useQuery();
   const { data: userPrefs, isLoading: userPrefsLoading } =
     trpc.userPreferences.get.useQuery();
-  const [selectedWorkerId, setSelectedWorkerIdState] = useState<number | null>(() =>
-    readStoredWorkerId()
+  const [selectedWorkerId, setSelectedWorkerIdState] = useState<number | null>(
+    () => readStoredWorkerId()
   );
 
-  // App 啟動時優先套用預設成員；同一個 SPA session 內切頁則維持手動選擇。
+  // On app start, select the default member; keep a manual selection while navigating within the session.
   useEffect(() => {
     if (isLoading || userPrefsLoading) {
       return;
@@ -42,11 +44,14 @@ export function WorkersProvider({ children }: { children: React.ReactNode }) {
     const defaultWorkerId = userPrefs?.defaultWorkerId ?? null;
     const storedWorkerId = readStoredWorkerId();
     const hasSelectedWorker =
-      selectedWorkerId != null && workers.some((worker) => worker.id === selectedWorkerId);
+      selectedWorkerId != null &&
+      workers.some(worker => worker.id === selectedWorkerId);
     const hasDefaultWorker =
-      defaultWorkerId != null && workers.some((worker) => worker.id === defaultWorkerId);
+      defaultWorkerId != null &&
+      workers.some(worker => worker.id === defaultWorkerId);
     const hasStoredWorker =
-      storedWorkerId != null && workers.some((worker) => worker.id === storedWorkerId);
+      storedWorkerId != null &&
+      workers.some(worker => worker.id === storedWorkerId);
     const fallbackWorkerId = hasStoredWorker
       ? storedWorkerId
       : hasDefaultWorker
@@ -98,7 +103,9 @@ export function WorkersProvider({ children }: { children: React.ReactNode }) {
     [workers, selectedWorkerId, isLoading]
   );
 
-  return <WorkersContext.Provider value={value}>{children}</WorkersContext.Provider>;
+  return (
+    <WorkersContext.Provider value={value}>{children}</WorkersContext.Provider>
+  );
 }
 
 export function useWorkerSelection() {
@@ -108,4 +115,3 @@ export function useWorkerSelection() {
   }
   return ctx;
 }
-

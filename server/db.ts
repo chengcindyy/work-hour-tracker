@@ -35,6 +35,11 @@ import {
 } from "@shared/timeZones";
 import { toZonedTime } from "date-fns-tz";
 import { ENV } from "./_core/env";
+import {
+  getRecordServiceHours,
+  ServiceHoursTotals,
+  type ServiceHoursEntry,
+} from "./_core/serviceHours";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _pool: Pool | null = null;
@@ -93,8 +98,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       values.role = user.role;
       updateSet.role = user.role;
     } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
+      values.role = "admin";
+      updateSet.role = "admin";
     }
 
     if (!values.lastSignedIn) {
@@ -106,13 +111,10 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     }
 
     // PostgreSQL: Use ON CONFLICT for upsert
-    await db
-      .insert(users)
-      .values(values)
-      .onConflictDoUpdate({
-        target: users.openId,
-        set: updateSet,
-      });
+    await db.insert(users).values(values).onConflictDoUpdate({
+      target: users.openId,
+      set: updateSet,
+    });
   } catch (error) {
     console.error("[Database] Failed to upsert user:", error);
     throw error;
@@ -126,11 +128,15 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  const result = await db
+    .select()
+    .from(users)
+    .where(eq(users.openId, openId))
+    .limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
-// ============ 成員／工作者相關查詢 ============
+// ============ Workers (members) ============
 
 export async function getUserWorkers(userId: number): Promise<Worker[]> {
   const db = await getDb();
@@ -142,7 +148,10 @@ export async function getUserWorkers(userId: number): Promise<Worker[]> {
     .where(and(eq(workers.ownerUserId, userId), eq(workers.isActive, true)));
 }
 
-export async function createWorker(userId: number, name: string): Promise<Worker> {
+export async function createWorker(
+  userId: number,
+  name: string
+): Promise<Worker> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
@@ -185,7 +194,10 @@ export async function updateWorker(
   return result[0];
 }
 
-export async function archiveWorker(userId: number, workerId: number): Promise<void> {
+export async function archiveWorker(
+  userId: number,
+  workerId: number
+): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
@@ -233,9 +245,12 @@ export async function assertWorkerBelongsToUser(
   return result[0];
 }
 
-// ============ 店家相關查詢 ============
+// ============ Shops ============
 
-export async function getUserShops(userId: number, workerId: number): Promise<Shop[]> {
+export async function getUserShops(
+  userId: number,
+  workerId: number
+): Promise<Shop[]> {
   const db = await getDb();
   if (!db) return [];
 
@@ -268,8 +283,11 @@ export async function getShopById(
   return result.length > 0 ? result[0] : undefined;
 }
 
-/** 僅依 userId 查詢店家（用於工時統計等顯示店名，不區分成員） */
-export async function getShopByIdForUser(shopId: number, userId: number): Promise<Shop | undefined> {
+/** Shops for a user across all members (e.g. to show shop names in stats) */
+export async function getShopByIdForUser(
+  shopId: number,
+  userId: number
+): Promise<Shop | undefined> {
   const db = await getDb();
   if (!db) return undefined;
 
@@ -312,7 +330,8 @@ export async function createShop(
     values.shopCommissionRate = shopCommissionRate.toString();
   }
   if (settlement) {
-    if (settlement.settlementType != null) values.settlementType = settlement.settlementType;
+    if (settlement.settlementType != null)
+      values.settlementType = settlement.settlementType;
     if (settlement.settlementDates != null)
       values.settlementDates = JSON.stringify(settlement.settlementDates);
     if (settlement.settlementAnchorDate != null)
@@ -363,7 +382,9 @@ export async function updateShop(
   }
   if (updates.settlementDates !== undefined) {
     setValues.settlementDates =
-      updates.settlementDates == null ? null : JSON.stringify(updates.settlementDates);
+      updates.settlementDates == null
+        ? null
+        : JSON.stringify(updates.settlementDates);
   }
 
   const result = await db
@@ -402,7 +423,7 @@ export async function deleteShop(
     );
 }
 
-// ============ 服務類型相關查詢 ============
+// ============ Service types ============
 
 export async function getShopServiceTypes(
   shopId: number,
@@ -416,19 +437,24 @@ export async function getShopServiceTypes(
     conditions.push(eq(serviceTypes.workerId, workerId));
   }
 
-  return db.select().from(serviceTypes).where(and(...conditions));
+  return db
+    .select()
+    .from(serviceTypes)
+    .where(and(...conditions));
 }
 
-export async function getServiceTypeById(serviceTypeId: number): Promise<ServiceType | undefined> {
+export async function getServiceTypeById(
+  serviceTypeId: number
+): Promise<ServiceType | undefined> {
   const db = await getDb();
   if (!db) return undefined;
-  
+
   const result = await db
     .select()
     .from(serviceTypes)
     .where(eq(serviceTypes.id, serviceTypeId))
     .limit(1);
-  
+
   return result.length > 0 ? result[0] : undefined;
 }
 
@@ -441,7 +467,7 @@ export async function createServiceType(
 ): Promise<ServiceType> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const result = await db
     .insert(serviceTypes)
     .values({
@@ -452,43 +478,56 @@ export async function createServiceType(
       description,
     })
     .returning();
-  
+
   if (!result[0]) throw new Error("Failed to create service type");
-  
+
   return result[0];
 }
 
-export async function updateServiceType(serviceTypeId: number, updates: { name?: string; hourlyPay?: number; description?: string; isActive?: boolean }): Promise<ServiceType> {
+export async function updateServiceType(
+  serviceTypeId: number,
+  updates: {
+    name?: string;
+    hourlyPay?: number;
+    description?: string;
+    isActive?: boolean;
+  }
+): Promise<ServiceType> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const updateData: any = { ...updates };
   if (updates.hourlyPay !== undefined) {
     updateData.hourlyPay = updates.hourlyPay.toString();
   }
-  
+
   const result = await db
     .update(serviceTypes)
     .set(updateData)
     .where(eq(serviceTypes.id, serviceTypeId))
     .returning();
-  
+
   if (!result[0]) throw new Error("Failed to update service type");
-  
+
   return result[0];
 }
 
 export async function deleteServiceType(serviceTypeId: number): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db.delete(serviceTypes).where(eq(serviceTypes.id, serviceTypeId));
 }
 
-// ============ 工時紀錄相關查詢 ============
+// ============ Work records ============
 
 export type WorkRecordWithLineItems = WorkRecord & {
-  lineItems?: { serviceTypeId: number; hours: number; hourlyPay: number; serviceTypeName?: string }[];
+  lineItems?: {
+    serviceTypeId: number;
+    hours: number;
+    hourlyPay: number;
+    serviceTypeName?: string;
+  }[];
 };
 
 async function attachLineItemsToRecords(
@@ -496,7 +535,7 @@ async function attachLineItemsToRecords(
   records: WorkRecord[]
 ): Promise<WorkRecordWithLineItems[]> {
   if (records.length === 0) return [];
-  const ids = records.map((r) => r.id);
+  const ids = records.map(r => r.id);
   const allLineItems = await db
     .select()
     .from(workRecordLineItems)
@@ -507,17 +546,19 @@ async function attachLineItemsToRecords(
     list.push(li);
     byRecordId.set(li.workRecordId, list);
   }
-  const serviceTypeIds = Array.from(new Set(allLineItems.map((li) => li.serviceTypeId)));
+  const serviceTypeIds = Array.from(
+    new Set(allLineItems.map(li => li.serviceTypeId))
+  );
   const serviceTypeMap = new Map<number, string>();
   for (const stId of serviceTypeIds) {
     const st = await getServiceTypeById(stId);
     if (st) serviceTypeMap.set(stId, st.name);
   }
-  return records.map((r) => {
+  return records.map(r => {
     const items = byRecordId.get(r.id) ?? [];
     const lineItems =
       items.length > 0
-        ? items.map((li) => ({
+        ? items.map(li => ({
             serviceTypeId: li.serviceTypeId,
             hours: parseFloat(li.hours as any),
             hourlyPay: parseFloat(li.hourlyPay as any),
@@ -559,7 +600,10 @@ export async function getUserWorkRecords(
   return attachLineItemsToRecords(db, records);
 }
 
-export async function getWorkRecordById(recordId: number, userId: number): Promise<WorkRecordWithLineItems | undefined> {
+export async function getWorkRecordById(
+  recordId: number,
+  userId: number
+): Promise<WorkRecordWithLineItems | undefined> {
   const db = await getDb();
   if (!db) return undefined;
 
@@ -584,7 +628,13 @@ export async function createWorkRecord(
   notes: string | undefined,
   options:
     | { mode: "hourly"; lineItems: { serviceTypeId: number; hours: number }[] }
-    | { mode: "commission"; serviceTypeId: number; serviceAmount: number; shopCommissionRate: number; hours?: number }
+    | {
+        mode: "commission";
+        serviceTypeId: number;
+        serviceAmount: number;
+        shopCommissionRate: number;
+        hours?: number;
+      }
 ): Promise<WorkRecord> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -676,8 +726,10 @@ export async function updateWorkRecord(
   const record = await getWorkRecordById(recordId, userId);
   if (!record) throw new Error("Work record not found");
 
-  const cashTips = updates.cashTips ?? parseFloat((record as any).cashTips as any) ?? 0;
-  const cardTips = updates.cardTips ?? parseFloat((record as any).cardTips as any) ?? 0;
+  const cashTips =
+    updates.cashTips ?? parseFloat((record as any).cashTips as any) ?? 0;
+  const cardTips =
+    updates.cardTips ?? parseFloat((record as any).cardTips as any) ?? 0;
   const tips = cashTips + cardTips;
 
   const updateData: any = { ...updates };
@@ -686,10 +738,15 @@ export async function updateWorkRecord(
     updateData.workDate = updates.workDate;
   }
 
-  const isCommissionRecord = record.serviceAmount != null && parseFloat(record.serviceAmount as any) > 0;
+  const isCommissionRecord =
+    record.serviceAmount != null && parseFloat(record.serviceAmount as any) > 0;
 
   // Hourly mode: lineItems provided
-  if (updates.lineItems !== undefined && updates.lineItems.length > 0 && !isCommissionRecord) {
+  if (
+    updates.lineItems !== undefined &&
+    updates.lineItems.length > 0 &&
+    !isCommissionRecord
+  ) {
     let hourlyTotal = 0;
     for (const item of updates.lineItems) {
       const st = await getServiceTypeById(item.serviceTypeId);
@@ -703,8 +760,10 @@ export async function updateWorkRecord(
     updateData.hourlyPay = null;
     updateData.serviceAmount = null;
     updateData.shopCommissionAmount = null;
-    if (updates.cashTips !== undefined) updateData.cashTips = cashTips.toString();
-    if (updates.cardTips !== undefined) updateData.cardTips = cardTips.toString();
+    if (updates.cashTips !== undefined)
+      updateData.cashTips = cashTips.toString();
+    if (updates.cardTips !== undefined)
+      updateData.cardTips = cardTips.toString();
 
     const result = await db
       .update(workRecords)
@@ -714,7 +773,9 @@ export async function updateWorkRecord(
 
     if (!result[0]) throw new Error("Failed to update work record");
 
-    await db.delete(workRecordLineItems).where(eq(workRecordLineItems.workRecordId, recordId));
+    await db
+      .delete(workRecordLineItems)
+      .where(eq(workRecordLineItems.workRecordId, recordId));
     for (const item of updates.lineItems) {
       const st = await getServiceTypeById(item.serviceTypeId);
       if (!st) throw new Error(`Service type ${item.serviceTypeId} not found`);
@@ -730,7 +791,10 @@ export async function updateWorkRecord(
   }
 
   // Commission mode update
-  if (updates.serviceAmount !== undefined && updates.shopCommissionRate !== undefined) {
+  if (
+    updates.serviceAmount !== undefined &&
+    updates.shopCommissionRate !== undefined
+  ) {
     const serviceAmount = updates.serviceAmount;
     const rate = updates.shopCommissionRate;
     const shopCommissionAmount = serviceAmount * rate;
@@ -744,34 +808,44 @@ export async function updateWorkRecord(
     } else if (updates.hours === null || updates.hours === undefined) {
       updateData.hours = record.hours;
     }
-    if (updates.cashTips !== undefined) updateData.cashTips = cashTips.toString();
-    if (updates.cardTips !== undefined) updateData.cardTips = cardTips.toString();
+    if (updates.cashTips !== undefined)
+      updateData.cashTips = cashTips.toString();
+    if (updates.cardTips !== undefined)
+      updateData.cardTips = cardTips.toString();
   }
   // Hourly mode: legacy single serviceTypeId + hours (for records without line items)
-  else if ((updates.hours !== undefined || updates.hourlyPay !== undefined) && !isCommissionRecord) {
+  else if (
+    (updates.hours !== undefined || updates.hourlyPay !== undefined) &&
+    !isCommissionRecord
+  ) {
     const hours = updates.hours ?? parseFloat(record.hours as any) ?? 0;
-    const hourlyPay = updates.hourlyPay ?? parseFloat(record.hourlyPay as any) ?? 0;
+    const hourlyPay =
+      updates.hourlyPay ?? parseFloat(record.hourlyPay as any) ?? 0;
     updateData.totalEarnings = (hours * hourlyPay + tips).toString();
     updateData.hours = hours.toString();
     updateData.hourlyPay = hourlyPay.toString();
     updateData.serviceAmount = null;
     updateData.shopCommissionAmount = null;
-    if (updates.cashTips !== undefined) updateData.cashTips = cashTips.toString();
-    if (updates.cardTips !== undefined) updateData.cardTips = cardTips.toString();
+    if (updates.cashTips !== undefined)
+      updateData.cashTips = cashTips.toString();
+    if (updates.cardTips !== undefined)
+      updateData.cardTips = cardTips.toString();
   } else if (updates.hours !== undefined && isCommissionRecord) {
     const h = updates.hours;
     updateData.hours = h >= 0 ? String(h) : null;
   } else if (updates.cashTips !== undefined || updates.cardTips !== undefined) {
     if (isCommissionRecord) {
       const serviceAmount = parseFloat(record.serviceAmount as any);
-      const rate = parseFloat(record.shopCommissionAmount as any) / serviceAmount;
+      const rate =
+        parseFloat(record.shopCommissionAmount as any) / serviceAmount;
       updateData.totalEarnings = (serviceAmount * (1 - rate) + tips).toString();
     } else {
       const lineItems = await getWorkRecordLineItems(recordId);
       let hourlyTotal = 0;
       if (lineItems.length > 0) {
         for (const li of lineItems) {
-          hourlyTotal += parseFloat(li.hours as any) * parseFloat(li.hourlyPay as any);
+          hourlyTotal +=
+            parseFloat(li.hours as any) * parseFloat(li.hourlyPay as any);
         }
       } else {
         const hours = parseFloat(record.hours as any) ?? 0;
@@ -795,7 +869,9 @@ export async function updateWorkRecord(
   return result[0];
 }
 
-export async function getWorkRecordLineItems(workRecordId: number): Promise<WorkRecordLineItem[]> {
+export async function getWorkRecordLineItems(
+  workRecordId: number
+): Promise<WorkRecordLineItem[]> {
   const db = await getDb();
   if (!db) return [];
   return db
@@ -804,16 +880,19 @@ export async function getWorkRecordLineItems(workRecordId: number): Promise<Work
     .where(eq(workRecordLineItems.workRecordId, workRecordId));
 }
 
-export async function deleteWorkRecord(recordId: number, userId: number): Promise<void> {
+export async function deleteWorkRecord(
+  recordId: number,
+  userId: number
+): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   await db
     .delete(workRecords)
     .where(and(eq(workRecords.id, recordId), eq(workRecords.userId, userId)));
 }
 
-// ============ 統計相關查詢 ============
+// ============ Stats ============
 
 export type StatsResult = {
   totalHours: number;
@@ -824,7 +903,17 @@ export type StatsResult = {
   totalShopCommission: number;
   byShop: Record<
     number,
-    { shopName: string; hours: number; earnings: number; tips: number; cashTips: number; cardTips: number; shopCommission: number }
+    {
+      shopName: string;
+      hours: number;
+      earnings: number;
+      tips: number;
+      cashTips: number;
+      cardTips: number;
+      shopCommission: number;
+      /** Hours per service type, sorted by name */
+      serviceHours: ServiceHoursEntry[];
+    }
   >;
 };
 
@@ -843,9 +932,11 @@ async function aggregateWorkRecordsToStats(
     byShop: {},
   };
 
-  const shopIdsSet = shopIdsFilter != null && shopIdsFilter.length > 0
-    ? new Set(shopIdsFilter)
-    : null;
+  const shopIdsSet =
+    shopIdsFilter != null && shopIdsFilter.length > 0
+      ? new Set(shopIdsFilter)
+      : null;
+  const serviceHoursByShop = new Map<number, ServiceHoursTotals>();
 
   for (const record of records) {
     if (shopIdsSet != null && !shopIdsSet.has(record.shopId)) continue;
@@ -882,8 +973,16 @@ async function aggregateWorkRecordsToStats(
         cashTips: 0,
         cardTips: 0,
         shopCommission: 0,
+        serviceHours: [],
       };
     }
+
+    let shopServiceHours = serviceHoursByShop.get(record.shopId);
+    if (!shopServiceHours) {
+      shopServiceHours = new ServiceHoursTotals();
+      serviceHoursByShop.set(record.shopId, shopServiceHours);
+    }
+    shopServiceHours.add(getRecordServiceHours(record));
 
     stats.byShop[record.shopId].hours += hours;
     stats.byShop[record.shopId].earnings += earnings;
@@ -892,7 +991,21 @@ async function aggregateWorkRecordsToStats(
     stats.byShop[record.shopId].cardTips += cardTips;
     stats.byShop[record.shopId].shopCommission += shopCommission;
   }
-  
+
+  // Resolve names for service types that came from records without line items
+  const serviceTypeNames = new Map<number, string>();
+  for (const [shopId, totals] of Array.from(serviceHoursByShop)) {
+    for (const id of totals.unnamedIds()) {
+      if (!serviceTypeNames.has(id)) {
+        const st = await getServiceTypeById(id);
+        if (st) serviceTypeNames.set(id, st.name);
+      }
+      const name = serviceTypeNames.get(id);
+      if (name) totals.setName(id, name);
+    }
+    stats.byShop[shopId].serviceHours = totals.toArray();
+  }
+
   return stats;
 }
 
@@ -944,8 +1057,12 @@ function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
 
-function parseYmdParts(ymd: string): { year: number; month: number; day: number } {
-  const [year, month, day] = ymd.split("-").map((part) => parseInt(part, 10));
+function parseYmdParts(ymd: string): {
+  year: number;
+  month: number;
+  day: number;
+} {
+  const [year, month, day] = ymd.split("-").map(part => parseInt(part, 10));
   return { year, month, day };
 }
 
@@ -984,7 +1101,9 @@ function getTodayYmdForUser(timeZone: string): string {
   return getTodayYmdInTimeZone(timeZone);
 }
 
-function getRecordHoursAndEarnings(record: WorkRecordWithLineItems): { hours: number; earnings: number } | null {
+function getRecordHoursAndEarnings(
+  record: WorkRecordWithLineItems
+): { hours: number; earnings: number } | null {
   let hours = 0;
   if (record.lineItems && record.lineItems.length > 0) {
     hours = record.lineItems.reduce((sum, li) => sum + li.hours, 0);
@@ -1066,19 +1185,28 @@ export async function getTimelineStats(
   if (period === "week") {
     startDate = weekStartForYmd(anchorDateYmd);
     endDate = addDaysToYmd(startDate, 6);
-    bucketStarts = Array.from({ length: 7 }, (_, index) => addDaysToYmd(startDate, index));
+    bucketStarts = Array.from({ length: 7 }, (_, index) =>
+      addDaysToYmd(startDate, index)
+    );
   } else if (period === "month") {
     startDate = monthStartForYmd(anchorDateYmd);
     endDate = monthEndForYmd(anchorDateYmd);
-    const totalDays = Math.floor(
-      (ymdToUtcDate(endDate).getTime() - ymdToUtcDate(startDate).getTime()) / 86400000
-    ) + 1;
-    bucketStarts = Array.from({ length: totalDays }, (_, index) => addDaysToYmd(startDate, index));
+    const totalDays =
+      Math.floor(
+        (ymdToUtcDate(endDate).getTime() - ymdToUtcDate(startDate).getTime()) /
+          86400000
+      ) + 1;
+    bucketStarts = Array.from({ length: totalDays }, (_, index) =>
+      addDaysToYmd(startDate, index)
+    );
   } else {
     const { year } = parseYmdParts(anchorDateYmd);
     startDate = `${year}-01-01`;
     endDate = `${year}-12-31`;
-    bucketStarts = Array.from({ length: 12 }, (_, index) => `${year}-${pad2(index + 1)}-01`);
+    bucketStarts = Array.from(
+      { length: 12 },
+      (_, index) => `${year}-${pad2(index + 1)}-01`
+    );
   }
 
   const records = (await getUserWorkRecords(
@@ -1088,7 +1216,8 @@ export async function getTimelineStats(
     endDate
   )) as WorkRecordWithLineItems[];
 
-  const shopIdsSet = shopIds != null && shopIds.length > 0 ? new Set(shopIds) : null;
+  const shopIdsSet =
+    shopIds != null && shopIds.length > 0 ? new Set(shopIds) : null;
   const totalsByBucket = new Map<string, { earnings: number; hours: number }>();
 
   for (const record of records) {
@@ -1113,14 +1242,17 @@ export async function getTimelineStats(
 
   const todayYmd = getTodayYmdForUser(timeZone);
   const todayMonthStart = monthStartForYmd(todayYmd);
-  const points = bucketStarts.map((bucketStart) => {
-    const isFuture = period === "year" ? bucketStart > todayMonthStart : bucketStart > todayYmd;
+  const points = bucketStarts.map(bucketStart => {
+    const isFuture =
+      period === "year"
+        ? bucketStart > todayMonthStart
+        : bucketStart > todayYmd;
     const totals = totalsByBucket.get(bucketStart);
 
     return {
       bucketStart,
-      totalEarnings: isFuture ? null : totals?.earnings ?? 0,
-      totalHours: isFuture ? null : totals?.hours ?? 0,
+      totalEarnings: isFuture ? null : (totals?.earnings ?? 0),
+      totalHours: isFuture ? null : (totals?.hours ?? 0),
     };
   });
 
@@ -1142,22 +1274,29 @@ export async function getStatsForDateRange(
   const db = await getDb();
   if (!db) return null;
 
-  const records = (await getUserWorkRecords(userId, workerId, startDateYmd, endDateYmd)) as WorkRecordWithLineItems[];
+  const records = (await getUserWorkRecords(
+    userId,
+    workerId,
+    startDateYmd,
+    endDateYmd
+  )) as WorkRecordWithLineItems[];
   return aggregateWorkRecordsToStats(userId, records, shopIds);
 }
 
-// ============ 推播通知設定相關查詢 ============
+// ============ Notification settings ============
 
-export async function getNotificationSettings(userId: number): Promise<NotificationSetting | undefined> {
+export async function getNotificationSettings(
+  userId: number
+): Promise<NotificationSetting | undefined> {
   const db = await getDb();
   if (!db) return undefined;
-  
+
   const result = await db
     .select()
     .from(notificationSettings)
     .where(eq(notificationSettings.userId, userId))
     .limit(1);
-  
+
   return result.length > 0 ? result[0] : undefined;
 }
 
@@ -1316,9 +1455,9 @@ export async function upsertNotificationSettings(
 ): Promise<NotificationSetting> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  
+
   const existing = await getNotificationSettings(userId);
-  
+
   try {
     if (existing) {
       const result = await db
@@ -1414,7 +1553,7 @@ export async function getPushSubscriptionsByUserId(
     .from(pushSubscriptions)
     .where(eq(pushSubscriptions.userId, userId));
 
-  return rows.map((r) => ({
+  return rows.map(r => ({
     endpoint: r.endpoint,
     p256dh: r.p256dh,
     auth: r.auth,
@@ -1438,7 +1577,7 @@ export async function deletePushSubscriptionByEndpoint(
     );
 }
 
-/** 取得當前應發送提醒的使用者（依各使用者偏好時區判斷） */
+/** Users due for a reminder right now, based on each user's time zone */
 export async function getUsersDueForReminderNow(): Promise<number[]> {
   const db = await getDb();
   if (!db) return [];
@@ -1473,7 +1612,7 @@ export async function getUsersDueForReminderNow(): Promise<number[]> {
   return userIds;
 }
 
-/** @deprecated 使用 getUsersDueForReminderNow */
+/** @deprecated Use getUsersDueForReminderNow */
 export async function getUsersToNotifyForReminder(
   currentHour: number,
   currentMinute: number,

@@ -43,7 +43,7 @@ void i18n.use(initReactI18next).init({
 
 applyDocumentLang(i18n.language);
 
-i18n.on("languageChanged", (lng) => {
+i18n.on("languageChanged", lng => {
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, lng);
   } catch {

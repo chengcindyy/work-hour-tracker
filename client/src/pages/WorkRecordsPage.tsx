@@ -20,7 +20,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Edit2, Trash2, Plus, Clock, Minus, ChevronDown, CalendarIcon } from "lucide-react";
+import {
+  Edit2,
+  Trash2,
+  Plus,
+  Clock,
+  Minus,
+  ChevronDown,
+  CalendarIcon,
+} from "lucide-react";
 import { dateFnsLocaleForLng } from "@/i18n/dateLocale";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useTranslation } from "react-i18next";
@@ -45,12 +53,15 @@ export default function WorkRecordsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<any>(null);
   const [selectedShopId, setSelectedShopId] = useState<string>("");
-  const [selectedServiceTypeId, setSelectedServiceTypeId] = useState<string>("");
-  const [lineItems, setLineItems] = useState<{ serviceTypeId: string; hours: string }[]>([{ serviceTypeId: "", hours: "" }]);
+  const [selectedServiceTypeId, setSelectedServiceTypeId] =
+    useState<string>("");
+  const [lineItems, setLineItems] = useState<
+    { serviceTypeId: string; hours: string }[]
+  >([{ serviceTypeId: "", hours: "" }]);
   const [filterShopId, setFilterShopId] = useState<string>("");
   const [dateRange, setDateRangeRaw] = useState<DateRange | undefined>();
   const setDateRange = (val: DateRange | undefined) => {
-    setDateRangeRaw((prev) => {
+    setDateRangeRaw(prev => {
       const hadComplete = !!(prev?.from && prev?.to);
       const sameFrom = prev?.from?.getTime() === val?.from?.getTime();
       const diffTo = prev?.to?.getTime() !== val?.to?.getTime();
@@ -85,7 +96,7 @@ export default function WorkRecordsPage() {
   });
 
   useEffect(() => {
-    setFormData((prev) => ({
+    setFormData(prev => ({
       ...prev,
       workDate: prev.workDate || appTime.todayYmd(),
     }));
@@ -104,7 +115,10 @@ export default function WorkRecordsPage() {
   );
 
   const noShopsForWorker =
-    selectedWorkerId != null && !shopsLoading && shops !== undefined && shops.length === 0;
+    selectedWorkerId != null &&
+    !shopsLoading &&
+    shops !== undefined &&
+    shops.length === 0;
   const { data: workRecords, isLoading } = trpc.workRecords.list.useQuery(
     {
       workerId: selectedWorkerId ?? undefined,
@@ -118,15 +132,15 @@ export default function WorkRecordsPage() {
 
   const filteredRecords =
     workRecords && filterShopId
-      ? workRecords.filter((r) => r.shopId === parseInt(filterShopId))
-      : workRecords ?? [];
+      ? workRecords.filter(r => r.shopId === parseInt(filterShopId))
+      : (workRecords ?? []);
   const { data: serviceTypes } = trpc.serviceTypes.listByShop.useQuery(
     selectedShopId && selectedWorkerId != null
       ? {
           shopId: parseInt(selectedShopId),
           workerId: selectedWorkerId,
         }
-      : // skipToken 由 tRPC 型別推導提供，用於條件式查詢
+      : // skipToken disables the query until its inputs are ready
         (undefined as any),
     {
       enabled: !!selectedShopId && selectedWorkerId != null,
@@ -138,7 +152,9 @@ export default function WorkRecordsPage() {
   const deleteRecordMutation = trpc.workRecords.delete.useMutation();
   const utils = trpc.useUtils();
 
-  const selectedShop = selectedShopId ? shops?.find((s) => s.id === parseInt(selectedShopId)) : null;
+  const selectedShop = selectedShopId
+    ? shops?.find(s => s.id === parseInt(selectedShopId))
+    : null;
   const isCommissionShop = (selectedShop as any)?.payType === "commission";
 
   const setDateRangeThisYear = () => {
@@ -167,35 +183,55 @@ export default function WorkRecordsPage() {
     if (record) {
       setEditingRecord(record);
       setSelectedShopId(record.shopId.toString());
-      const hasServiceAmount = record.serviceAmount != null && parseFloat(record.serviceAmount as string) > 0;
+      const hasServiceAmount =
+        record.serviceAmount != null &&
+        parseFloat(record.serviceAmount as string) > 0;
       if (record.lineItems && record.lineItems.length > 0) {
         setLineItems(
-          record.lineItems.map((li: { serviceTypeId: number; hours: number }) => ({
-            serviceTypeId: li.serviceTypeId.toString(),
-            hours: li.hours.toString(),
-          }))
+          record.lineItems.map(
+            (li: { serviceTypeId: number; hours: number }) => ({
+              serviceTypeId: li.serviceTypeId.toString(),
+              hours: li.hours.toString(),
+            })
+          )
         );
         setSelectedServiceTypeId("");
       } else {
-        setSelectedServiceTypeId(record.serviceTypeId != null ? record.serviceTypeId.toString() : "");
+        setSelectedServiceTypeId(
+          record.serviceTypeId != null ? record.serviceTypeId.toString() : ""
+        );
         setLineItems([
           {
-            serviceTypeId: record.serviceTypeId != null ? record.serviceTypeId.toString() : "",
-            hours: record.hours != null ? parseFloat(record.hours as any).toString() : "",
+            serviceTypeId:
+              record.serviceTypeId != null
+                ? record.serviceTypeId.toString()
+                : "",
+            hours:
+              record.hours != null
+                ? parseFloat(record.hours as any).toString()
+                : "",
           },
         ]);
       }
       setFormData({
         workDate: (record.workDate as string) || appTime.todayYmd(),
-        hours: record.hours != null ? parseFloat(record.hours as any).toString() : "",
-        serviceAmount: hasServiceAmount ? parseFloat(record.serviceAmount as any).toString() : "",
-        cashTips: parseFloat((record as any).cashTips as any)?.toString() ?? "0",
-        cardTips: parseFloat((record as any).cardTips as any)?.toString() ?? "0",
+        hours:
+          record.hours != null
+            ? parseFloat(record.hours as any).toString()
+            : "",
+        serviceAmount: hasServiceAmount
+          ? parseFloat(record.serviceAmount as any).toString()
+          : "",
+        cashTips:
+          parseFloat((record as any).cashTips as any)?.toString() ?? "0",
+        cardTips:
+          parseFloat((record as any).cardTips as any)?.toString() ?? "0",
         notes: record.notes || "",
       });
     } else {
       setEditingRecord(null);
-      const defaultShopId = shops && shops.length > 0 ? shops[0].id.toString() : "";
+      const defaultShopId =
+        shops && shops.length > 0 ? shops[0].id.toString() : "";
       setSelectedShopId(defaultShopId);
       setSelectedServiceTypeId("");
       setLineItems([{ serviceTypeId: "", hours: "" }]);
@@ -230,7 +266,7 @@ export default function WorkRecordsPage() {
   useEffect(() => {
     if (serviceTypes?.length === 1) {
       setSelectedServiceTypeId(serviceTypes[0].id.toString());
-      setLineItems((prev) =>
+      setLineItems(prev =>
         prev.map((li, i) =>
           i === 0 && (!li.serviceTypeId || li.serviceTypeId === "")
             ? { ...li, serviceTypeId: serviceTypes[0].id.toString() }
@@ -270,7 +306,7 @@ export default function WorkRecordsPage() {
       }
     } else {
       const validLineItems = lineItems.filter(
-        (li) => li.serviceTypeId && li.hours && parseFloat(li.hours) > 0
+        li => li.serviceTypeId && li.hours && parseFloat(li.hours) > 0
       );
       if (validLineItems.length === 0) {
         toast.error(t("records.toastLineItems"));
@@ -303,8 +339,14 @@ export default function WorkRecordsPage() {
               }
             : {
                 lineItems: lineItems
-                  .filter((li) => li.serviceTypeId && li.hours && parseFloat(li.hours) > 0)
-                  .map((li) => ({ serviceTypeId: parseInt(li.serviceTypeId), hours: parseFloat(li.hours) })),
+                  .filter(
+                    li =>
+                      li.serviceTypeId && li.hours && parseFloat(li.hours) > 0
+                  )
+                  .map(li => ({
+                    serviceTypeId: parseInt(li.serviceTypeId),
+                    hours: parseFloat(li.hours),
+                  })),
               }),
         });
         toast.success(t("records.toastUpdated"));
@@ -319,8 +361,14 @@ export default function WorkRecordsPage() {
               }
             : {
                 lineItems: lineItems
-                  .filter((li) => li.serviceTypeId && li.hours && parseFloat(li.hours) > 0)
-                  .map((li) => ({ serviceTypeId: parseInt(li.serviceTypeId), hours: parseFloat(li.hours) })),
+                  .filter(
+                    li =>
+                      li.serviceTypeId && li.hours && parseFloat(li.hours) > 0
+                  )
+                  .map(li => ({
+                    serviceTypeId: parseInt(li.serviceTypeId),
+                    hours: parseFloat(li.hours),
+                  })),
               }),
         });
         toast.success(t("records.toastCreated"));
@@ -350,20 +398,22 @@ export default function WorkRecordsPage() {
 
   const filterContent = (
     <div className="space-y-3 min-w-0">
-      {/* 第一行：店家 + 日期範圍（桌面版並排） */}
+      {/* Row 1: shop + date range (side by side on desktop) */}
       <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-3 md:items-end">
         <div className="form-group min-w-0 gap-1.5">
-          <label className="form-label text-xs">{t("records.shopFilter")}</label>
+          <label className="form-label text-xs">
+            {t("records.shopFilter")}
+          </label>
           <Select
             value={filterShopId || "all"}
-            onValueChange={(v) => setFilterShopId(v === "all" ? "" : v)}
+            onValueChange={v => setFilterShopId(v === "all" ? "" : v)}
           >
             <SelectTrigger className="h-9 w-full md:w-[160px]">
               <SelectValue placeholder={t("records.allShops")} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("records.allShops")}</SelectItem>
-              {shops?.map((shop) => (
+              {shops?.map(shop => (
                 <SelectItem key={shop.id} value={shop.id.toString()}>
                   {shop.name}
                 </SelectItem>
@@ -381,19 +431,13 @@ export default function WorkRecordsPage() {
               >
                 <CalendarIcon className="mr-2 h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span className="truncate">
-                  {dateRange?.from ? (
-                    dateRange.to ? (
-                      dateRange.from.getTime() === dateRange.to.getTime() ? (
-                        appTime.formatPickerDateSlash(dateRange.from)
-                      ) : (
-                        `${appTime.formatPickerDateSlash(dateRange.from)} - ${appTime.formatPickerDateSlash(dateRange.to)}`
-                      )
-                    ) : (
-                      appTime.formatPickerDateSlash(dateRange.from)
-                    )
-                  ) : (
-                    t("records.pickDateRange")
-                  )}
+                  {dateRange?.from
+                    ? dateRange.to
+                      ? dateRange.from.getTime() === dateRange.to.getTime()
+                        ? appTime.formatPickerDateSlash(dateRange.from)
+                        : `${appTime.formatPickerDateSlash(dateRange.from)} - ${appTime.formatPickerDateSlash(dateRange.to)}`
+                      : appTime.formatPickerDateSlash(dateRange.from)
+                    : t("records.pickDateRange")}
                 </span>
               </Button>
             </PopoverTrigger>
@@ -410,16 +454,31 @@ export default function WorkRecordsPage() {
           </Popover>
         </div>
       </div>
-      {/* 第二行：快速按鈕 + 記錄數 */}
+      {/* Row 2: quick ranges + record count */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="outline" size="sm" onClick={setDateRangeThisYear} className="h-8 text-xs px-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={setDateRangeThisYear}
+            className="h-8 text-xs px-2.5"
+          >
             {t("records.thisYear")}
           </Button>
-          <Button variant="outline" size="sm" onClick={setDateRangeLastMonth} className="h-8 text-xs px-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={setDateRangeLastMonth}
+            className="h-8 text-xs px-2.5"
+          >
             {t("records.lastMonth")}
           </Button>
-          <Button variant="outline" size="sm" onClick={setDateRangeNextMonth} className="h-8 text-xs px-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={setDateRangeNextMonth}
+            className="h-8 text-xs px-2.5"
+          >
             {t("records.nextMonth")}
           </Button>
           <Button
@@ -445,7 +504,7 @@ export default function WorkRecordsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6 max-w-2xl">
-      {/* 標題和按鈕 */}
+      {/* Header and actions */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">
           {t("records.title")}
@@ -457,11 +516,13 @@ export default function WorkRecordsPage() {
           aria-label={t("records.addFromDashboard")}
         >
           <Plus className="w-4 h-4 md:mr-2" />
-          <span className="hidden md:inline">{t("records.addFromDashboard")}</span>
+          <span className="hidden md:inline">
+            {t("records.addFromDashboard")}
+          </span>
         </Button>
       </div>
 
-      {/* 篩選區：預設收合，清單優先 */}
+      {/* Filters: collapsed by default so the list comes first */}
       <Collapsible defaultOpen={false} className="group">
         <Card className="p-3">
           <CollapsibleTrigger asChild>
@@ -470,7 +531,9 @@ export default function WorkRecordsPage() {
                 {t("records.filter")}
                 {filteredRecords.length > 0 && (
                   <span className="text-muted-foreground font-normal ml-2">
-                    {t("records.filterCount", { count: filteredRecords.length })}
+                    {t("records.filterCount", {
+                      count: filteredRecords.length,
+                    })}
                   </span>
                 )}
               </span>
@@ -483,36 +546,63 @@ export default function WorkRecordsPage() {
         </Card>
       </Collapsible>
 
-      {/* 工時紀錄列表 */}
+      {/* Work record list */}
       {isLoading ? (
         <div className="flex justify-center py-12">
           <div className="loading-spinner" />
         </div>
       ) : filteredRecords.length > 0 ? (
         <div className="space-y-3">
-          {filteredRecords.map((record) => {
-            const shop = shops?.find((s) => s.id === record.shopId);
-            const rec = record as typeof record & { lineItems?: { serviceTypeId: number; hours: number; hourlyPay: number; serviceTypeName?: string }[] };
-            const isCommissionRecord = record.serviceAmount != null && parseFloat(record.serviceAmount as string) > 0;
-            const serviceAmount = isCommissionRecord ? parseFloat(record.serviceAmount as any) : 0;
-            const shopCommissionAmount = record.shopCommissionAmount != null ? parseFloat(record.shopCommissionAmount as any) : 0;
+          {filteredRecords.map(record => {
+            const shop = shops?.find(s => s.id === record.shopId);
+            const rec = record as typeof record & {
+              lineItems?: {
+                serviceTypeId: number;
+                hours: number;
+                hourlyPay: number;
+                serviceTypeName?: string;
+              }[];
+            };
+            const isCommissionRecord =
+              record.serviceAmount != null &&
+              parseFloat(record.serviceAmount as string) > 0;
+            const serviceAmount = isCommissionRecord
+              ? parseFloat(record.serviceAmount as any)
+              : 0;
+            const shopCommissionAmount =
+              record.shopCommissionAmount != null
+                ? parseFloat(record.shopCommissionAmount as any)
+                : 0;
             const detailText = isCommissionRecord ? (
-              <>服務 {formatCurrency(serviceAmount)} → 收入 {formatCurrency(parseFloat(record.totalEarnings as any))}{shopCommissionAmount > 0 && `，抽成 ${formatCurrency(shopCommissionAmount)}`}</>
+              <>
+                {t("records.detailService")} {formatCurrency(serviceAmount)} →{" "}
+                {t("records.detailIncome")}{" "}
+                {formatCurrency(parseFloat(record.totalEarnings as any))}
+                {shopCommissionAmount > 0 &&
+                  t("records.detailCommissionPart", {
+                    amount: formatCurrency(shopCommissionAmount),
+                  })}
+              </>
             ) : rec.lineItems && rec.lineItems.length > 0 ? (
               <>
-                Total{" "}
+                {t("records.totalHoursLabel")}{" "}
                 {Number(
-                  rec.lineItems.reduce((sum, li) => sum + li.hours, 0).toFixed(2)
+                  rec.lineItems
+                    .reduce((sum, li) => sum + li.hours, 0)
+                    .toFixed(2)
                 )}{" "}
-                小時
+                {t("records.hoursUnit")}
               </>
             ) : (
               <>
-                Total{" "}
+                {t("records.totalHoursLabel")}{" "}
                 {Number(
-                  (record.hours != null ? parseFloat(record.hours as any) : 0).toFixed(2)
+                  (record.hours != null
+                    ? parseFloat(record.hours as any)
+                    : 0
+                  ).toFixed(2)
                 )}{" "}
-                小時
+                {t("records.hoursUnit")}
               </>
             );
             const cash = parseFloat((record as any).cashTips as any) || 0;
@@ -520,21 +610,28 @@ export default function WorkRecordsPage() {
             const hasTips = cash > 0 || cardTips > 0;
             return (
               <Card key={record.id} className="p-4">
-                {/* 手機版：垂直堆疊；桌面版：橫向排列 */}
+                {/* Stacked on mobile, in a row on desktop */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1 space-y-1">
-                    {/* 店家 + 金額：手機上並排，金額突出 */}
+                    {/* Shop + amount side by side on mobile, amount emphasized */}
                     <div className="flex items-baseline justify-between gap-2">
                       <div className="font-semibold text-foreground truncate">
                         {shop?.name}
                       </div>
                       <div className="font-semibold text-primary text-lg shrink-0">
-                        {formatCurrency(parseFloat(record.totalEarnings as any))}
+                        {formatCurrency(
+                          parseFloat(record.totalEarnings as any)
+                        )}
                       </div>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {appTime.formatWorkDateSlash((record.workDate as string) || "")} ·{" "}
-                      {appTime.formatWorkWeekdayLong((record.workDate as string) || "")}
+                      {appTime.formatWorkDateSlash(
+                        (record.workDate as string) || ""
+                      )}{" "}
+                      ·{" "}
+                      {appTime.formatWorkWeekdayLong(
+                        (record.workDate as string) || ""
+                      )}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       {detailText}
@@ -604,15 +701,19 @@ export default function WorkRecordsPage() {
         </Card>
       )}
 
-      {/* 新增/編輯對話框 */}
+      {/* Add / edit dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingRecord ? t("records.dialogEditTitle") : t("records.dialogAddTitle")}
+              {editingRecord
+                ? t("records.dialogEditTitle")
+                : t("records.dialogAddTitle")}
             </DialogTitle>
             <DialogDescription>
-              {editingRecord ? t("records.dialogEditDesc") : t("records.dialogAddDesc")}
+              {editingRecord
+                ? t("records.dialogEditDesc")
+                : t("records.dialogAddDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -622,29 +723,42 @@ export default function WorkRecordsPage() {
               role="status"
             >
               <p className="mb-2">{t("records.noShopsHint")}</p>
-              <Button variant="outline" size="sm" className="border-amber-300 bg-background" asChild>
-                <Link href="/settings#shops">{t("records.goToShopSettings")}</Link>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-amber-300 bg-background"
+                asChild
+              >
+                <Link href="/settings#shops">
+                  {t("records.goToShopSettings")}
+                </Link>
               </Button>
             </div>
           )}
 
-          <div className={`space-y-4 ${noShopsForWorker ? "opacity-50 pointer-events-none" : ""}`}>
+          <div
+            className={`space-y-4 ${noShopsForWorker ? "opacity-50 pointer-events-none" : ""}`}
+          >
             <div className="form-group">
               <label className="form-label">{t("records.shopRequired")}</label>
               <Select
                 value={selectedShopId}
-                onValueChange={(value) => {
+                onValueChange={value => {
                   setSelectedShopId(value);
                   setSelectedServiceTypeId("");
                   setLineItems([{ serviceTypeId: "", hours: "" }]);
-                  setFormData((prev) => ({ ...prev, hours: "", serviceAmount: "" }));
+                  setFormData(prev => ({
+                    ...prev,
+                    hours: "",
+                    serviceAmount: "",
+                  }));
                 }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t("records.selectShop")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {shops?.map((shop) => (
+                  {shops?.map(shop => (
                     <SelectItem key={shop.id} value={shop.id.toString()}>
                       {shop.name}
                     </SelectItem>
@@ -655,9 +769,13 @@ export default function WorkRecordsPage() {
 
             {isCommissionShop ? (
               <div className="form-group">
-                <label className="form-label">{t("records.serviceTypeRequired")}</label>
+                <label className="form-label">
+                  {t("records.serviceTypeRequired")}
+                </label>
                 {hasNoServiceTypes && (
-                  <p className="text-sm text-destructive mt-1">{t("records.noServiceTypesWarning")}</p>
+                  <p className="text-sm text-destructive mt-1">
+                    {t("records.noServiceTypesWarning")}
+                  </p>
                 )}
                 {hasOneServiceType && serviceTypes && (
                   <p className="text-sm text-muted-foreground py-2 px-3 rounded-md border border-input bg-muted/30">
@@ -665,12 +783,17 @@ export default function WorkRecordsPage() {
                   </p>
                 )}
                 {hasMultipleServiceTypes && (
-                  <Select value={selectedServiceTypeId} onValueChange={setSelectedServiceTypeId}>
+                  <Select
+                    value={selectedServiceTypeId}
+                    onValueChange={setSelectedServiceTypeId}
+                  >
                     <SelectTrigger>
-                      <SelectValue placeholder={t("records.selectServiceType")} />
+                      <SelectValue
+                        placeholder={t("records.selectServiceType")}
+                      />
                     </SelectTrigger>
                     <SelectContent>
-                      {serviceTypes?.map((st) => (
+                      {serviceTypes?.map(st => (
                         <SelectItem key={st.id} value={st.id.toString()}>
                           {st.name}
                         </SelectItem>
@@ -681,28 +804,37 @@ export default function WorkRecordsPage() {
               </div>
             ) : (
               <div className="form-group">
-                <label className="form-label">{t("records.lineItemsRequired")}</label>
+                <label className="form-label">
+                  {t("records.lineItemsRequired")}
+                </label>
                 {hasNoServiceTypes && (
-                  <p className="text-sm text-destructive mt-1">{t("records.noServiceTypesWarning")}</p>
+                  <p className="text-sm text-destructive mt-1">
+                    {t("records.noServiceTypesWarning")}
+                  </p>
                 )}
                 <div className="space-y-2">
                   {lineItems.map((li, idx) => (
                     <div key={idx} className="flex gap-2 items-center">
                       <Select
                         value={li.serviceTypeId}
-                        onValueChange={(v) =>
-                          setLineItems((prev) =>
-                            prev.map((p, i) => (i === idx ? { ...p, serviceTypeId: v } : p))
+                        onValueChange={v =>
+                          setLineItems(prev =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, serviceTypeId: v } : p
+                            )
                           )
                         }
                       >
                         <SelectTrigger className="flex-1 min-w-0">
-                          <SelectValue placeholder={t("dashboard.serviceType")} />
+                          <SelectValue
+                            placeholder={t("dashboard.serviceType")}
+                          />
                         </SelectTrigger>
                         <SelectContent>
-                          {serviceTypes?.map((st) => (
+                          {serviceTypes?.map(st => (
                             <SelectItem key={st.id} value={st.id.toString()}>
-                              {st.name} - {formatCurrency(parseFloat(st.hourlyPay as any))}
+                              {st.name} -{" "}
+                              {formatCurrency(parseFloat(st.hourlyPay as any))}
                               {t("records.perHour")}
                             </SelectItem>
                           ))}
@@ -715,9 +847,11 @@ export default function WorkRecordsPage() {
                         placeholder={t("records.hoursPh")}
                         className="w-24"
                         value={li.hours}
-                        onChange={(e) =>
-                          setLineItems((prev) =>
-                            prev.map((p, i) => (i === idx ? { ...p, hours: e.target.value } : p))
+                        onChange={e =>
+                          setLineItems(prev =>
+                            prev.map((p, i) =>
+                              i === idx ? { ...p, hours: e.target.value } : p
+                            )
                           )
                         }
                       />
@@ -727,7 +861,11 @@ export default function WorkRecordsPage() {
                         size="icon"
                         className="shrink-0 text-muted-foreground hover:text-destructive"
                         onClick={() =>
-                          setLineItems((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev))
+                          setLineItems(prev =>
+                            prev.length > 1
+                              ? prev.filter((_, i) => i !== idx)
+                              : prev
+                          )
                         }
                       >
                         <Minus className="w-4 h-4" />
@@ -738,18 +876,33 @@ export default function WorkRecordsPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setLineItems((prev) => [...prev, { serviceTypeId: "", hours: "" }])}
+                    onClick={() =>
+                      setLineItems(prev => [
+                        ...prev,
+                        { serviceTypeId: "", hours: "" },
+                      ])
+                    }
                   >
                     <Plus className="w-4 h-4 mr-1" />
                     {t("records.addLine")}
                   </Button>
-                  {lineItems.some((li) => li.serviceTypeId && li.hours && parseFloat(li.hours) > 0) && (
+                  {lineItems.some(
+                    li =>
+                      li.serviceTypeId && li.hours && parseFloat(li.hours) > 0
+                  ) && (
                     <p className="text-xs text-muted-foreground">
-                      {t("records.estimatedIncome")}：{formatCurrency(
+                      {t("records.estimatedIncome")}：
+                      {formatCurrency(
                         lineItems.reduce((sum, li) => {
                           if (!li.serviceTypeId || !li.hours) return sum;
-                          const st = serviceTypes?.find((s) => s.id.toString() === li.serviceTypeId);
-                          return sum + parseFloat(li.hours) * (st ? parseFloat(st.hourlyPay as any) : 0);
+                          const st = serviceTypes?.find(
+                            s => s.id.toString() === li.serviceTypeId
+                          );
+                          return (
+                            sum +
+                            parseFloat(li.hours) *
+                              (st ? parseFloat(st.hourlyPay as any) : 0)
+                          );
                         }, 0) +
                           (parseFloat(formData.cashTips) || 0) +
                           (parseFloat(formData.cardTips) || 0)
@@ -761,11 +914,13 @@ export default function WorkRecordsPage() {
             )}
 
             <div className="form-group">
-              <label className="form-label">{t("records.workDateRequired")}</label>
+              <label className="form-label">
+                {t("records.workDateRequired")}
+              </label>
               <Input
                 type="date"
                 value={formData.workDate}
-                onChange={(e) =>
+                onChange={e =>
                   setFormData({ ...formData, workDate: e.target.value })
                 }
               />
@@ -775,39 +930,60 @@ export default function WorkRecordsPage() {
               {isCommissionShop && (
                 <>
                   <div className="form-group">
-                    <label className="form-label">{t("records.serviceTotalRequired")}</label>
+                    <label className="form-label">
+                      {t("records.serviceTotalRequired")}
+                    </label>
                     <Input
                       type="number"
                       step="10"
                       min="0"
                       placeholder="0"
                       value={formData.serviceAmount}
-                      onChange={(e) =>
-                        setFormData({ ...formData, serviceAmount: e.target.value })
+                      onChange={e =>
+                        setFormData({
+                          ...formData,
+                          serviceAmount: e.target.value,
+                        })
                       }
                     />
-                    {formData.serviceAmount && parseFloat(formData.serviceAmount) > 0 && selectedShop && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {t("records.incomeLabel")}：{formatCurrency(
-                          parseFloat(formData.serviceAmount) * (1 - parseFloat((selectedShop as any).shopCommissionRate as string || "0")) +
-                            (parseFloat(formData.cashTips) || 0) + (parseFloat(formData.cardTips) || 0)
-                        )}
-                        {" · "}
-                        {t("records.commissionLabel")}：{formatCurrency(
-                          parseFloat(formData.serviceAmount) * parseFloat((selectedShop as any).shopCommissionRate as string || "0")
-                        )}
-                      </p>
-                    )}
+                    {formData.serviceAmount &&
+                      parseFloat(formData.serviceAmount) > 0 &&
+                      selectedShop && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {t("records.incomeLabel")}：
+                          {formatCurrency(
+                            parseFloat(formData.serviceAmount) *
+                              (1 -
+                                parseFloat(
+                                  ((selectedShop as any)
+                                    .shopCommissionRate as string) || "0"
+                                )) +
+                              (parseFloat(formData.cashTips) || 0) +
+                              (parseFloat(formData.cardTips) || 0)
+                          )}
+                          {" · "}
+                          {t("records.commissionLabel")}：
+                          {formatCurrency(
+                            parseFloat(formData.serviceAmount) *
+                              parseFloat(
+                                ((selectedShop as any)
+                                  .shopCommissionRate as string) || "0"
+                              )
+                          )}
+                        </p>
+                      )}
                   </div>
                   <div className="form-group">
-                    <label className="form-label">{t("records.hoursOptional")}</label>
+                    <label className="form-label">
+                      {t("records.hoursOptional")}
+                    </label>
                     <Input
                       type="number"
                       step="0.5"
                       min="0"
                       placeholder="0"
                       value={formData.hours}
-                      onChange={(e) =>
+                      onChange={e =>
                         setFormData({ ...formData, hours: e.target.value })
                       }
                     />
@@ -826,7 +1002,7 @@ export default function WorkRecordsPage() {
                   min="0"
                   placeholder="0"
                   value={formData.cashTips}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, cashTips: e.target.value })
                   }
                 />
@@ -839,7 +1015,7 @@ export default function WorkRecordsPage() {
                   min="0"
                   placeholder="0"
                   value={formData.cardTips}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, cardTips: e.target.value })
                   }
                 />
@@ -851,7 +1027,7 @@ export default function WorkRecordsPage() {
               <Textarea
                 placeholder={t("records.notesPlaceholder")}
                 value={formData.notes}
-                onChange={(e) =>
+                onChange={e =>
                   setFormData({ ...formData, notes: e.target.value })
                 }
                 rows={2}
@@ -874,7 +1050,10 @@ export default function WorkRecordsPage() {
                   updateRecordMutation.isPending ||
                   hasNoServiceTypes ||
                   (!isCommissionShop &&
-                    !lineItems.some((li) => li.serviceTypeId && li.hours && parseFloat(li.hours) > 0))
+                    !lineItems.some(
+                      li =>
+                        li.serviceTypeId && li.hours && parseFloat(li.hours) > 0
+                    ))
                 }
                 className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
               >

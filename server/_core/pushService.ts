@@ -3,23 +3,41 @@ import { ENV } from "./env";
 import {
   deletePushSubscriptionByEndpoint,
   getPushSubscriptionsByUserId,
+  getUserPreferencesForUser,
 } from "../db";
 
-const TITLE = "工時登記系統";
-
-/** 工時提醒推播訊息，每天輪流顯示。若要新增：在此陣列加入新字串即可。 */
-const REMINDER_MESSAGES = [
-  "叮咚！下班時間到 🎉 犒賞自己之前，別忘了花 10 秒填個工時喔！",
-  "呼～終於忙完了！趁記憶猶新，快來把今天的努力記錄下來吧 📝",
-  "快樂下班去！🏃‍♂️ 走之前動動手指登記工時，讓今天完美收尾！",
-  "打卡鐘響了！工時登記一下，安心享受你的自由時光吧 🍻",
-];
+/**
+ * Reminder notification copy per UI locale. One message is shown per day,
+ * rotating through the list. Add a string to a list to add a new message.
+ */
+const REMINDER_COPY = {
+  "zh-TW": {
+    title: "工時登記系統",
+    messages: [
+      "叮咚！下班時間到 🎉 犒賞自己之前，別忘了花 10 秒填個工時喔！",
+      "呼～終於忙完了！趁記憶猶新，快來把今天的努力記錄下來吧 📝",
+      "快樂下班去！🏃‍♂️ 走之前動動手指登記工時，讓今天完美收尾！",
+      "打卡鐘響了！工時登記一下，安心享受你的自由時光吧 🍻",
+    ],
+  },
+  en: {
+    title: "Work Hour Tracker",
+    messages: [
+      "Shift's over 🎉 Take 10 seconds to log your hours before you head out!",
+      "Done for the day? Log your hours while they're still fresh 📝",
+      "Time to clock out! 🏃‍♂️ A quick tap to log today's hours and you're all set.",
+      "That's a wrap! Log your hours, then enjoy your evening 🍻",
+    ],
+  },
+} as const;
 
 export function isPushConfigured(): boolean {
   return !!(ENV.vapidPublicKey && ENV.vapidPrivateKey);
 }
 
-function isExpiredSubscriptionError(error: unknown): error is { statusCode: number } {
+function isExpiredSubscriptionError(
+  error: unknown
+): error is { statusCode: number } {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -48,12 +66,12 @@ export async function sendPushToUser(
   const subscriptions = await getPushSubscriptionsByUserId(userId);
   if (subscriptions.length === 0) return { sent: 0, failed: 0 };
 
-  const title = payload.title ?? TITLE;
+  const { uiLocale } = await getUserPreferencesForUser(userId);
+  const copy = uiLocale === "en" ? REMINDER_COPY.en : REMINDER_COPY["zh-TW"];
+  const title = payload.title ?? copy.title;
   const body =
     payload.body ??
-    REMINDER_MESSAGES[
-      Math.floor(Date.now() / 86400000) % REMINDER_MESSAGES.length
-    ];
+    copy.messages[Math.floor(Date.now() / 86400000) % copy.messages.length];
   const tag = payload.tag ?? "work-hour-reminder";
 
   let sent = 0;
@@ -83,7 +101,11 @@ export async function sendPushToUser(
           // 404/410 means the push provider no longer recognizes this subscription.
           await deletePushSubscriptionByEndpoint(userId, sub.endpoint);
         } catch (cleanupError) {
-          console.warn("[Push] Failed to delete expired subscription", userId, cleanupError);
+          console.warn(
+            "[Push] Failed to delete expired subscription",
+            userId,
+            cleanupError
+          );
         }
       }
       console.warn("[Push] Failed to send to user", userId, err);

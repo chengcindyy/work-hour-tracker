@@ -7,8 +7,8 @@ export const SUPPORTED_DISPLAY_CURRENCIES = USER_PREFERENCE_CURRENCIES;
 export const DEFAULT_DISPLAY_CURRENCY = DEFAULT_USER_PREFERENCE_CURRENCY;
 
 /**
- * 依介面語系與帳號偏好幣別格式化金額（不做匯率換算）。
- * 英文介面用 en-CA locale 數字格式，其餘用 zh-TW。
+ * Format an amount using the UI locale and the account's display currency (no conversion).
+ * English UI uses en-CA number formatting; otherwise zh-TW.
  */
 export function formatAppCurrency(
   value: number,

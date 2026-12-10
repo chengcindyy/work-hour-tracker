@@ -2,7 +2,7 @@
 
 A mobile-first Progressive Web App for logging work hours and earnings, built for massage therapists and other part-time workers who get paid by more than one shop.
 
-**Live:** https://work-hour-tracker.fly.dev  ·  In daily use by 5+ workers since early 2026
+**Live:** https://work-hour-tracker.fly.dev · In daily use by 5+ workers since early 2026
 
 <!-- Add 2–3 screenshots here, e.g. ![Dashboard](docs/dashboard.png) -->
 
@@ -22,15 +22,15 @@ Friends working at several massage shops were tracking hours, commissions, and t
 
 ## Tech stack
 
-| Layer | Tools |
-| --- | --- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), TanStack Query, Recharts, i18next |
-| API | tRPC (end-to-end types) with Zod input validation, Express |
-| Data | PostgreSQL, Drizzle ORM and migrations |
-| Auth | Google OAuth 2.0, signed JWT session cookies |
-| Notifications | Web Push (VAPID), Upstash QStash for scheduled reminders |
-| Testing | Vitest |
-| DevOps | Docker (multi-stage build), GitHub Actions CI/CD, Fly.io |
+| Layer         | Tools                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| Frontend      | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), TanStack Query, Recharts, i18next |
+| API           | tRPC (end-to-end types) with Zod input validation, Express                                     |
+| Data          | PostgreSQL, Drizzle ORM and migrations                                                         |
+| Auth          | Google OAuth 2.0, signed JWT session cookies                                                   |
+| Notifications | Web Push (VAPID), Upstash QStash for scheduled reminders                                       |
+| Testing       | Vitest                                                                                         |
+| DevOps        | Docker (multi-stage build), GitHub Actions CI/CD, Fly.io                                       |
 
 ## Architecture
 
@@ -62,13 +62,13 @@ pnpm dev                      # http://localhost:3000
 
 In development a demo user is signed in automatically; set `DISABLE_DEV_FALLBACK=true` to test Google sign-in.
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Start the dev server with hot reload |
-| `pnpm check` | Type-check |
-| `pnpm test` | Run unit tests |
-| `pnpm build` / `pnpm start` | Production build and server |
-| `pnpm generate-vapid` | Generate Web Push keys |
+| Command                     | What it does                         |
+| --------------------------- | ------------------------------------ |
+| `pnpm dev`                  | Start the dev server with hot reload |
+| `pnpm check`                | Type-check                           |
+| `pnpm test`                 | Run unit tests                       |
+| `pnpm build` / `pnpm start` | Production build and server          |
+| `pnpm generate-vapid`       | Generate Web Push keys               |
 
 ## CI/CD
 

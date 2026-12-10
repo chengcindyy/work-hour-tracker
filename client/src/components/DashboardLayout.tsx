@@ -22,12 +22,18 @@ import {
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useUpdateAvailable } from "@/hooks/useUpdateAvailable";
-import { LayoutDashboard, LogOut, FileText, BarChart3, Settings } from "lucide-react";
+import {
+  LayoutDashboard,
+  LogOut,
+  FileText,
+  BarChart3,
+  Settings,
+} from "lucide-react";
 import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, Link } from "wouter";
 import { toast } from "sonner";
-import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
+import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import {
   Select,
@@ -104,8 +110,12 @@ function DashboardLayoutContent({
   const { user, logout } = useAuth();
   const { hasUpdate } = useUpdateAvailable();
   const hasShownUpdateToast = useRef(false);
-  const { workers, selectedWorkerId, setSelectedWorkerId, isLoading: workersLoading } =
-    useWorkerSelection();
+  const {
+    workers,
+    selectedWorkerId,
+    setSelectedWorkerId,
+    isLoading: workersLoading,
+  } = useWorkerSelection();
   const [location, navigate] = useLocation();
   const { state, toggleSidebar, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
@@ -279,7 +289,7 @@ function DashboardLayoutContent({
           </div>
         )}
 
-        {/* 成員選擇列 */}
+        {/* Member selector */}
         <div className="flex items-center justify-between px-4 pt-4 pb-2 gap-3">
           <div className="flex flex-col">
             <span className="text-xs text-muted-foreground uppercase tracking-wide">
@@ -290,12 +300,15 @@ function DashboardLayoutContent({
                 ? t("common.loading")
                 : workers.length === 0
                   ? t("layout.noWorkersYet")
-                  : workers.find(w => w.id === selectedWorkerId)?.name ?? t("layout.workerNotSelected")}
+                  : (workers.find(w => w.id === selectedWorkerId)?.name ??
+                    t("layout.workerNotSelected"))}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <Select
-              value={selectedWorkerId != null ? String(selectedWorkerId) : undefined}
+              value={
+                selectedWorkerId != null ? String(selectedWorkerId) : undefined
+              }
               onValueChange={value => {
                 const id = parseInt(value, 10);
                 if (!Number.isNaN(id)) {
@@ -306,7 +319,11 @@ function DashboardLayoutContent({
             >
               <SelectTrigger className="w-40">
                 <SelectValue
-                  placeholder={workersLoading ? t("common.loading") : t("layout.selectWorkerPlaceholder")}
+                  placeholder={
+                    workersLoading
+                      ? t("common.loading")
+                      : t("layout.selectWorkerPlaceholder")
+                  }
                 />
               </SelectTrigger>
               <SelectContent>
@@ -328,9 +345,7 @@ function DashboardLayoutContent({
           </div>
         </div>
 
-        <main
-          className={`flex-1 p-4 ${isMobile ? "pb-24" : ""}`}
-        >
+        <main className={`flex-1 p-4 ${isMobile ? "pb-24" : ""}`}>
           {children}
         </main>
       </SidebarInset>

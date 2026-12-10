@@ -18,7 +18,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
 import { Download, ChevronDown, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/useMobile";
@@ -31,14 +43,20 @@ import { useTranslation } from "react-i18next";
 export default function StatsPage() {
   const appTime = useAppTime();
   const zoneNow = appTime.getCalendarPartsInZone();
-  const [viewMode, setViewMode] = useState<"monthly" | "settlement" | "dateRange">("monthly");
+  const [viewMode, setViewMode] = useState<
+    "monthly" | "settlement" | "dateRange"
+  >("monthly");
   const [selectedYear, setSelectedYear] = useState(zoneNow.year.toString());
   const [selectedMonth, setSelectedMonth] = useState(zoneNow.month.toString());
   const [selectedShopIds, setSelectedShopIds] = useState<number[]>([]);
-  const [selectedPeriod, setSelectedPeriod] = useState<{ startDate: string; endDate: string; label: string } | null>(null);
+  const [selectedPeriod, setSelectedPeriod] = useState<{
+    startDate: string;
+    endDate: string;
+    label: string;
+  } | null>(null);
   const [dateRange, setDateRangeRaw] = useState<DateRange | undefined>();
   const setDateRange = (val: DateRange | undefined) => {
-    setDateRangeRaw((prev) => {
+    setDateRangeRaw(prev => {
       const hadComplete = !!(prev?.from && prev?.to);
       const sameFrom = prev?.from?.getTime() === val?.from?.getTime();
       const diffTo = prev?.to?.getTime() !== val?.to?.getTime();
@@ -57,7 +75,7 @@ export default function StatsPage() {
   const { t, i18n } = useTranslation();
   const { formatMoney: formatCurrency } = useAppPreferences();
 
-  // 切換成員時重置店家篩選與結算區間
+  // Reset shop filter and settlement period when the member changes
   useEffect(() => {
     setSelectedShopIds([]);
     setSelectedPeriod(null);
@@ -68,7 +86,8 @@ export default function StatsPage() {
     { enabled: !!selectedWorkerId }
   );
   const shopsWithSettlement = shops?.filter((s: any) => s.settlementType) ?? [];
-  const shopListForFilter = viewMode === "settlement" ? shopsWithSettlement : (shops ?? []);
+  const shopListForFilter =
+    viewMode === "settlement" ? shopsWithSettlement : (shops ?? []);
 
   const { data: monthlyStats } = trpc.stats.monthlyStats.useQuery(
     {
@@ -86,7 +105,12 @@ export default function StatsPage() {
       workerId: selectedWorkerId!,
       year: parseInt(selectedYear),
     },
-    { enabled: viewMode === "settlement" && selectedShopIds.length > 0 && !!selectedWorkerId }
+    {
+      enabled:
+        viewMode === "settlement" &&
+        selectedShopIds.length > 0 &&
+        !!selectedWorkerId,
+    }
   );
 
   const { data: settlementStats } = trpc.stats.byDateRange.useQuery(
@@ -96,7 +120,10 @@ export default function StatsPage() {
       endDate: selectedPeriod?.endDate ?? "",
       shopIds: selectedShopIds.length > 0 ? selectedShopIds : undefined,
     },
-    { enabled: viewMode === "settlement" && !!selectedPeriod && !!selectedWorkerId }
+    {
+      enabled:
+        viewMode === "settlement" && !!selectedPeriod && !!selectedWorkerId,
+    }
   );
 
   const dateRangeStartDate = dateRange?.from
@@ -115,20 +142,24 @@ export default function StatsPage() {
       endDate: dateRangeEndDate,
       shopIds: selectedShopIds.length > 0 ? selectedShopIds : undefined,
     },
-    { enabled: viewMode === "dateRange" && !!dateRange?.from && !!selectedWorkerId }
+    {
+      enabled:
+        viewMode === "dateRange" && !!dateRange?.from && !!selectedWorkerId,
+    }
   );
 
-  const stats = viewMode === "monthly"
-    ? monthlyStats
-    : viewMode === "settlement"
-      ? settlementStats
-      : dateRangeStats;
+  const stats =
+    viewMode === "monthly"
+      ? monthlyStats
+      : viewMode === "settlement"
+        ? settlementStats
+        : dateRangeStats;
 
   const formatHours = (value: number) => {
     return value.toFixed(2);
   };
 
-  // 準備圖表數據
+  // Prepare chart data
   const chartData = stats
     ? Object.entries(stats.byShop).map(([shopId, data]) => ({
         name: data.shopName,
@@ -138,11 +169,11 @@ export default function StatsPage() {
     : [];
 
   const COLORS = [
-    "oklch(0.35 0.08 148)",   /* 橄欖綠 */
-    "oklch(0.60 0.1 148)",    /* 淺綠 */
-    "oklch(0.62 0.1 25)",     /* 珊瑚紅 */
-    "oklch(0.72 0.08 65)",    /* 暖金 */
-    "oklch(0.55 0.07 50)",    /* 棕褐 */
+    "oklch(0.35 0.08 148)" /* olive */,
+    "oklch(0.60 0.1 148)" /* light green */,
+    "oklch(0.62 0.1 25)" /* coral */,
+    "oklch(0.72 0.08 65)" /* warm gold */,
+    "oklch(0.55 0.07 50)" /* tan */,
   ];
 
   const handleExportCSV = () => {
@@ -215,9 +246,11 @@ export default function StatsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 標題 */}
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-foreground">{t("stats.title")}</h1>
+        <h1 className="text-3xl font-bold text-foreground">
+          {t("stats.title")}
+        </h1>
         <Button
           onClick={handleExportCSV}
           variant="outline"
@@ -228,16 +261,23 @@ export default function StatsPage() {
         </Button>
       </div>
 
-      {/* 檢視模式切換 */}
-      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "monthly" | "settlement" | "dateRange")}>
+      {/* View mode tabs */}
+      <Tabs
+        value={viewMode}
+        onValueChange={v =>
+          setViewMode(v as "monthly" | "settlement" | "dateRange")
+        }
+      >
         <TabsList>
           <TabsTrigger value="monthly">{t("stats.tabMonthly")}</TabsTrigger>
-          <TabsTrigger value="settlement">{t("stats.tabSettlement")}</TabsTrigger>
+          <TabsTrigger value="settlement">
+            {t("stats.tabSettlement")}
+          </TabsTrigger>
           <TabsTrigger value="dateRange">{t("stats.tabDateRange")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {/* 時間選擇 */}
+      {/* Period selection */}
       <Card className="p-4">
         <div className="flex gap-4 items-end flex-wrap">
           {viewMode !== "dateRange" && (
@@ -248,7 +288,7 @@ export default function StatsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {years.map((year) => (
+                  {years.map(year => (
                     <SelectItem key={year} value={year.toString()}>
                       {year}
                     </SelectItem>
@@ -266,7 +306,7 @@ export default function StatsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {months.map((month) => (
+                  {months.map(month => (
                     <SelectItem key={month} value={month.toString()}>
                       {t("stats.monthSuffix", { n: month })}
                     </SelectItem>
@@ -288,15 +328,12 @@ export default function StatsPage() {
                     >
                       <CalendarIcon className="mr-2 h-4 w-4 text-muted-foreground shrink-0" />
                       <span className="truncate">
-                        {dateRange?.from ? (
-                          dateRange.to && dateRange.from.getTime() !== dateRange.to.getTime() ? (
-                            `${appTime.formatPickerDateSlash(dateRange.from)} - ${appTime.formatPickerDateSlash(dateRange.to)}`
-                          ) : (
-                            appTime.formatPickerDateSlash(dateRange.from)
-                          )
-                        ) : (
-                          t("stats.pickDateRange")
-                        )}
+                        {dateRange?.from
+                          ? dateRange.to &&
+                            dateRange.from.getTime() !== dateRange.to.getTime()
+                            ? `${appTime.formatPickerDateSlash(dateRange.from)} - ${appTime.formatPickerDateSlash(dateRange.to)}`
+                            : appTime.formatPickerDateSlash(dateRange.from)
+                          : t("stats.pickDateRange")}
                       </span>
                     </Button>
                   </PopoverTrigger>
@@ -307,10 +344,17 @@ export default function StatsPage() {
                       captionLayout="dropdown"
                       selected={dateRange}
                       onSelect={setDateRange}
-                      defaultMonth={dateRange?.from ?? appTime.ymdToPickerDate(appTime.todayYmd())}
+                      defaultMonth={
+                        dateRange?.from ??
+                        appTime.ymdToPickerDate(appTime.todayYmd())
+                      }
                       numberOfMonths={isMobile ? 1 : 2}
-                      startMonth={appTime.ymdToPickerDate(`${zoneNow.year - 4}-01-01`)}
-                      endMonth={appTime.ymdToPickerDate(`${zoneNow.year + 1}-12-01`)}
+                      startMonth={appTime.ymdToPickerDate(
+                        `${zoneNow.year - 4}-01-01`
+                      )}
+                      endMonth={appTime.ymdToPickerDate(
+                        `${zoneNow.year + 1}-12-01`
+                      )}
                       locale={dateFnsLocaleForLng(i18n.language)}
                     />
                     <div className="px-3 pb-3 pt-1 text-center text-sm text-muted-foreground">
@@ -325,9 +369,11 @@ export default function StatsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setDateRange(appTime.currentMonthPickerRange())}
+                  onClick={() =>
+                    setDateRange(appTime.currentMonthPickerRange())
+                  }
                 >
-                  重置
+                  {t("stats.reset")}
                 </Button>
               </div>
             </div>
@@ -348,7 +394,9 @@ export default function StatsPage() {
                         ? t("stats.shopsSettlementOnly")
                         : t("stats.allShops")
                       : selectedShopIds.length === 1
-                        ? shopListForFilter.find((s: any) => s.id === selectedShopIds[0])?.name ?? t("stats.selectedOne")
+                        ? (shopListForFilter.find(
+                            (s: any) => s.id === selectedShopIds[0]
+                          )?.name ?? t("stats.selectedOne"))
                         : t("stats.selectedN", { n: selectedShopIds.length })}
                   </span>
                   <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -363,12 +411,12 @@ export default function StatsPage() {
                     >
                       <Checkbox
                         checked={selectedShopIds.includes(shop.id)}
-                        onCheckedChange={(checked) => {
+                        onCheckedChange={checked => {
                           setSelectedPeriod(null);
-                          setSelectedShopIds((prev) =>
+                          setSelectedShopIds(prev =>
                             checked
                               ? [...prev, shop.id]
-                              : prev.filter((id) => id !== shop.id)
+                              : prev.filter(id => id !== shop.id)
                           );
                         }}
                       />
@@ -386,7 +434,7 @@ export default function StatsPage() {
                       setSelectedPeriod(null);
                     }}
                   >
-                    清除選擇
+                    {t("stats.clearSelection")}
                   </Button>
                 )}
               </PopoverContent>
@@ -395,12 +443,18 @@ export default function StatsPage() {
 
           {viewMode === "settlement" && (
             <div className="form-group">
-              <label className="form-label">{t("stats.settlementPeriod")}</label>
+              <label className="form-label">
+                {t("stats.settlementPeriod")}
+              </label>
               <Select
-                value={selectedPeriod ? `${selectedPeriod.startDate}_${selectedPeriod.endDate}` : ""}
-                onValueChange={(v) => {
+                value={
+                  selectedPeriod
+                    ? `${selectedPeriod.startDate}_${selectedPeriod.endDate}`
+                    : ""
+                }
+                onValueChange={v => {
                   const p = settlementPeriods?.find(
-                    (x) => `${x.startDate}_${x.endDate}` === v
+                    x => `${x.startDate}_${x.endDate}` === v
                   );
                   setSelectedPeriod(p ?? null);
                 }}
@@ -416,9 +470,14 @@ export default function StatsPage() {
                   />
                 </SelectTrigger>
                 <SelectContent
-                  collisionPadding={{ top: 60, right: 10, bottom: 10, left: 10 }}
+                  collisionPadding={{
+                    top: 60,
+                    right: 10,
+                    bottom: 10,
+                    left: 10,
+                  }}
                 >
-                  {settlementPeriods?.map((p) => (
+                  {settlementPeriods?.map(p => (
                     <SelectItem
                       key={`${p.startDate}_${p.endDate}`}
                       value={`${p.startDate}_${p.endDate}`}
@@ -431,23 +490,28 @@ export default function StatsPage() {
             </div>
           )}
         </div>
-        {viewMode === "settlement" && selectedWorkerId && (shopsWithSettlement.length === 0 || selectedShopIds.length === 0) && (
-          <p className="text-sm text-muted-foreground mt-2">
-            {shopsWithSettlement.length === 0
-              ? t("stats.hintNoSettlement")
-              : t("stats.hintPickShop")}
-          </p>
-        )}
+        {viewMode === "settlement" &&
+          selectedWorkerId &&
+          (shopsWithSettlement.length === 0 ||
+            selectedShopIds.length === 0) && (
+            <p className="text-sm text-muted-foreground mt-2">
+              {shopsWithSettlement.length === 0
+                ? t("stats.hintNoSettlement")
+                : t("stats.hintPickShop")}
+            </p>
+          )}
       </Card>
 
-      {/* 統計卡片 */}
+      {/* Summary cards */}
       {stats && (
         <>
           <div className="grid-auto-fit">
             <div className="stat-card">
               <div className="stat-label">{t("stats.statTotalHours")}</div>
               <div className="stat-value">{formatHours(stats.totalHours)}</div>
-              <div className="text-xs text-muted-foreground">{t("stats.hoursUnit")}</div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.hoursUnit")}
+              </div>
             </div>
 
             <div className="stat-card">
@@ -455,15 +519,21 @@ export default function StatsPage() {
               <div className="stat-value">
                 {formatCurrency(stats.totalEarnings)}
               </div>
-              <div className="text-xs text-muted-foreground">{t("stats.includesTips")}</div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.includesTips")}
+              </div>
             </div>
 
             <div className="stat-card">
-              <div className="stat-label">{t("stats.statTotalEarningsExclTips")}</div>
+              <div className="stat-label">
+                {t("stats.statTotalEarningsExclTips")}
+              </div>
               <div className="stat-value">
                 {formatCurrency(stats.totalEarnings - stats.totalTips)}
               </div>
-              <div className="text-xs text-muted-foreground">{t("stats.excludesTips")}</div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.excludesTips")}
+              </div>
             </div>
 
             <div className="stat-card">
@@ -481,7 +551,9 @@ export default function StatsPage() {
 
             {(stats as any).totalShopCommission > 0 && (
               <div className="stat-card">
-                <div className="stat-label">{t("stats.statTotalCommission")}</div>
+                <div className="stat-label">
+                  {t("stats.statTotalCommission")}
+                </div>
                 <div className="stat-value">
                   {formatCurrency((stats as any).totalShopCommission)}
                 </div>
@@ -500,21 +572,26 @@ export default function StatsPage() {
                   ? formatCurrency(stats.totalEarnings / stats.totalHours)
                   : "-"}
               </div>
-              <div className="text-xs text-muted-foreground">{t("stats.includesTips")}</div>
+              <div className="text-xs text-muted-foreground">
+                {t("stats.includesTips")}
+              </div>
             </div>
           </div>
 
-          {/* 圖表 */}
+          {/* Charts */}
           {chartData.length > 0 && (
             <>
-              {/* 收入柱狀圖 */}
+              {/* Earnings bar chart */}
               <Card className="p-6">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                   {t("stats.chartEarningsByShop")}
                 </h2>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="var(--border)"
+                    />
                     <XAxis dataKey="name" stroke="var(--muted-foreground)" />
                     <YAxis stroke="var(--muted-foreground)" />
                     <Tooltip
@@ -523,14 +600,14 @@ export default function StatsPage() {
                         border: "1px solid var(--border)",
                         borderRadius: "1rem",
                       }}
-                      formatter={(value) => formatCurrency(value as number)}
+                      formatter={value => formatCurrency(value as number)}
                     />
                     <Bar dataKey="earnings" fill="oklch(0.35 0.08 148)" />
                   </BarChart>
                 </ResponsiveContainer>
               </Card>
 
-              {/* 工時圓餅圖 */}
+              {/* Hours pie chart */}
               <Card className="p-6">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                   {t("stats.chartHoursByShop")}
@@ -547,19 +624,24 @@ export default function StatsPage() {
                       label
                     >
                       {chartData.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                        />
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value) =>
-                        t("stats.hoursTooltip", { n: formatHours(value as number) })
+                      formatter={value =>
+                        t("stats.hoursTooltip", {
+                          n: formatHours(value as number),
+                        })
                       }
                     />
                   </PieChart>
                 </ResponsiveContainer>
               </Card>
 
-              {/* 詳細統計表 */}
+              {/* Detailed breakdown */}
               <Card className="p-6">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                   {t("stats.detailByShop")}
@@ -568,25 +650,28 @@ export default function StatsPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-border">
-                        <th className="text-left px-4 py-3 font-semibold text-foreground">
+                        <th className="text-left px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thShop")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thHours")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
+                          {t("stats.thServiceHours")}
+                        </th>
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thEarnings")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thCashTips")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thCardTips")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thCommission")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thAvgHourly")}
                         </th>
                       </tr>
@@ -595,14 +680,30 @@ export default function StatsPage() {
                       {Object.entries(stats.byShop).map(([, data]) => {
                         const avgHourly =
                           data.hours > 0 ? data.earnings / data.hours : 0;
-                        const shopCommission = (data as any).shopCommission ?? 0;
+                        const shopCommission =
+                          (data as any).shopCommission ?? 0;
                         return (
-                          <tr key={data.shopName} className="border-b border-border hover:bg-muted/10">
+                          <tr
+                            key={data.shopName}
+                            className="border-b border-border hover:bg-muted/10"
+                          >
                             <td className="px-4 py-3 text-foreground">
                               {data.shopName}
                             </td>
                             <td className="text-right px-4 py-3 text-muted-foreground">
                               {formatHours(data.hours)}
+                            </td>
+                            <td className="text-right px-4 py-3 text-muted-foreground whitespace-nowrap">
+                              {data.serviceHours?.length ? (
+                                data.serviceHours.map(item => (
+                                  <div key={item.serviceTypeId ?? "other"}>
+                                    {item.name ?? t("stats.serviceOther")} ={" "}
+                                    {formatHours(item.hours)}
+                                  </div>
+                                ))
+                              ) : (
+                                <span>—</span>
+                              )}
                             </td>
                             <td className="text-right px-4 py-3 font-semibold text-primary">
                               {formatCurrency(data.earnings)}

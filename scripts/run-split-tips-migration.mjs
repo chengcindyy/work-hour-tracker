@@ -1,9 +1,9 @@
 /**
- * 執行「小費拆分為現金與刷卡」migration。
- * 新增 workRecords.cashTips、workRecords.cardTips，
- * 將既有 tips 複製到 cashTips，並移除 tips 欄位。
+ * Run the migration that splits tips into cash and card.
+ * Adds workRecords.cashTips and workRecords.cardTips,
+ * copies existing tips into cashTips, and drops the tips column.
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-split-tips-migration.mjs
  */
 
@@ -29,7 +29,9 @@ async function run() {
     for (let i = 0; i < statements.length; i++) {
       const stmt = statements[i];
       if (!stmt) continue;
-      console.log(`[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 60)}...`);
+      console.log(
+        `[${i + 1}/${statements.length}] Running: ${stmt.substring(0, 60)}...`
+      );
       await client.query(stmt);
     }
     console.log("Migration split-tips completed successfully.");

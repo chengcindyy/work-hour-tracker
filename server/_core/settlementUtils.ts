@@ -1,6 +1,6 @@
 /**
- * 結算區間計算工具
- * 支援三種模式：fixed_dates、month_end、cycle
+ * Settlement period calculations
+ * Supports three modes: fixed_dates, month_end, cycle
  */
 
 import {
@@ -12,7 +12,7 @@ import {
 } from "date-fns";
 import { zhTW } from "date-fns/locale";
 
-/** 解析 YYYY-MM-DD 為本地日期，避免 parseISO 的 UTC 時區偏移 */
+/** Parse YYYY-MM-DD as a local date (parseISO would shift it via UTC) */
 function parseDateOnly(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
   return new Date(y, m - 1, d);
@@ -39,7 +39,7 @@ function parseSettlementDates(settlementDates: string | null): number[] {
     const arr = JSON.parse(settlementDates) as number[];
     if (!Array.isArray(arr)) return [];
     return arr
-      .filter((n) => typeof n === "number" && n >= 1 && n <= 31)
+      .filter(n => typeof n === "number" && n >= 1 && n <= 31)
       .sort((a, b) => a - b);
   } catch {
     return [];
@@ -47,15 +47,19 @@ function parseSettlementDates(settlementDates: string | null): number[] {
 }
 
 /**
- * 取得固定日期模式的結算區間
- * 例如 [8, 23] 表示：區間1 = 9號～23號，區間2 = 24號～次月8號
+ * Periods for fixed settlement days.
+ * e.g. [8, 23] gives the 9th–23rd and the 24th–8th of the next month.
  */
-function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[] {
+function getFixedDatesPeriods(
+  dates: number[],
+  year: number
+): SettlementPeriod[] {
   if (dates.length === 0) return [];
 
   const periods: SettlementPeriod[] = [];
 
-  // 多算到次年 1 月（month 13），才能包含「12 月最後結算日 +1 ～ 次年 1 月第一個結算日」的跨年區間
+  // Go one month past December (month 13) to include the period that runs from
+  // the last December settlement day into next January
   for (let month = 1; month <= 13; month++) {
     for (let i = 0; i < dates.length; i++) {
       const currDay = dates[i];
@@ -64,16 +68,27 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
       let startDate: Date;
       let endDate: Date;
 
-      const lastDayOfCurrMonth = lastDayOfMonth(new Date(year, month - 1, 1)).getDate();
+      const lastDayOfCurrMonth = lastDayOfMonth(
+        new Date(year, month - 1, 1)
+      ).getDate();
       const effectiveEndDay = Math.min(currDay, lastDayOfCurrMonth);
 
       if (i === 0) {
-        // 第一個結算日：從上月最後一個結算日+1 到本月此結算日
+        // First settlement day: from the day after last month's final settlement day
         const prevMonth = month === 1 ? 12 : month - 1;
         const prevYear = month === 1 ? year - 1 : year;
-        const prevMonthLastDay = lastDayOfMonth(new Date(prevYear, prevMonth - 1, 1)).getDate();
-        const prevDayCapped = Math.min(dates[dates.length - 1], prevMonthLastDay);
-        const prevMonthLastSettlement = new Date(prevYear, prevMonth - 1, prevDayCapped);
+        const prevMonthLastDay = lastDayOfMonth(
+          new Date(prevYear, prevMonth - 1, 1)
+        ).getDate();
+        const prevDayCapped = Math.min(
+          dates[dates.length - 1],
+          prevMonthLastDay
+        );
+        const prevMonthLastSettlement = new Date(
+          prevYear,
+          prevMonth - 1,
+          prevDayCapped
+        );
         startDate = addDays(prevMonthLastSettlement, 1);
         endDate = new Date(year, month - 1, effectiveEndDay);
       } else {
@@ -81,7 +96,7 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
         endDate = new Date(year, month - 1, effectiveEndDay);
       }
 
-      // 跨月區間：若 endDate 因 cap 變成上月，則略過（不應發生，因已用 effectiveEndDay）
+      // Safety check: skip if capping moved endDate into another month (shouldn't happen with effectiveEndDay)
       if (i === 0 && endDate.getMonth() !== (month - 1) % 12) continue;
 
       periods.push({
@@ -93,12 +108,15 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
   }
 
   return periods
-    .filter((p) => p.startDate.getFullYear() === year || p.endDate.getFullYear() === year)
+    .filter(
+      p =>
+        p.startDate.getFullYear() === year || p.endDate.getFullYear() === year
+    )
     .sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 }
 
 /**
- * 取得月底模式的結算區間
+ * Periods for month-end settlement.
  */
 function getMonthEndPeriods(year: number): SettlementPeriod[] {
   const periods: SettlementPeriod[] = [];
@@ -118,8 +136,8 @@ function getMonthEndPeriods(year: number): SettlementPeriod[] {
 }
 
 /**
- * 取得週期制模式的結算區間
- * 從 anchorDate 起每 cycleDays 天一個區間
+ * Periods for cycle settlement:
+ * one period every cycleDays days, counted from anchorDate.
  */
 function getCyclePeriods(
   anchorDateStr: string,
@@ -134,16 +152,20 @@ function getCyclePeriods(
 
   const periods: SettlementPeriod[] = [];
 
-  // 週期從 anchor 往前、往後無限延伸：找出包含 1/1 的那個區間起點（可能在前一年）。
-  // 用日曆天數計算，避免夏令時間造成的毫秒差。
+  // Cycles repeat in both directions from the anchor: find the start of the
+  // period containing Jan 1 (which may be in the previous year).
+  // Count calendar days rather than milliseconds so DST doesn't skew the result.
   const offsetDays = differenceInCalendarDays(yearStart, anchorDate);
-  let currentStart = addDays(anchorDate, Math.floor(offsetDays / cycleDays) * cycleDays);
+  let currentStart = addDays(
+    anchorDate,
+    Math.floor(offsetDays / cycleDays) * cycleDays
+  );
 
-  // 從 currentStart 開始產生區間，直到超過 yearEnd
+  // Generate periods from currentStart until past yearEnd
   while (currentStart <= yearEnd) {
     const currentEnd = addDays(currentStart, cycleDays - 1);
 
-    // 只取與目標年有交集的區間
+    // Clip each period to the target year
     const periodStart = currentStart < yearStart ? yearStart : currentStart;
     const periodEnd = currentEnd > yearEnd ? yearEnd : currentEnd;
 
@@ -162,7 +184,7 @@ function getCyclePeriods(
 }
 
 /**
- * 取得店家的結算區間列表（指定年度）
+ * All settlement periods for a shop in a given year.
  */
 export function getSettlementPeriods(
   shop: ShopSettlementConfig,
@@ -189,7 +211,7 @@ export function getSettlementPeriods(
 }
 
 /**
- * 判斷某日期是否落在結算區間內，並回傳該區間
+ * The settlement period containing a date, or null.
  */
 export function findSettlementPeriodForDate(
   shop: ShopSettlementConfig,
@@ -199,7 +221,9 @@ export function findSettlementPeriodForDate(
   const periods = getSettlementPeriods(shop, year);
 
   for (const period of periods) {
-    if (isWithinInterval(date, { start: period.startDate, end: period.endDate })) {
+    if (
+      isWithinInterval(date, { start: period.startDate, end: period.endDate })
+    ) {
       return period;
     }
   }

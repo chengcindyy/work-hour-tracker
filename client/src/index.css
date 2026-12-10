@@ -43,54 +43,54 @@
 }
 
 :root {
-  /* 森林蘑菇 - 莫蘭迪暖米色系 */
-  --radius: 1.25rem; /* 20px 全局圓角 */
+  /* Theme: muted warm beige palette */
+  --radius: 1.25rem; /* 20px global radius */
 
-  /* 主色：深橄欖綠（參考附圖 Save 按鈕） */
+  /* Primary: deep olive green */
   --primary: oklch(0.35 0.08 148);
   --primary-foreground: oklch(0.98 0 0);
   --sidebar-primary: oklch(0.35 0.08 148);
   --sidebar-primary-foreground: oklch(0.98 0 0);
 
-  /* 圖表暖色系 */
-  --chart-1: oklch(0.35 0.08 148);   /* 橄欖綠 */
-  --chart-2: oklch(0.60 0.1 148);    /* 淺綠 */
-  --chart-3: oklch(0.62 0.1 25);     /* 珊瑚紅 */
-  --chart-4: oklch(0.72 0.08 65);    /* 暖金 */
-  --chart-5: oklch(0.55 0.07 50);    /* 棕褐 */
+  /* Chart colors (warm) */
+  --chart-1: oklch(0.35 0.08 148); /* olive */
+  --chart-2: oklch(0.6 0.1 148); /* light green */
+  --chart-3: oklch(0.62 0.1 25); /* coral */
+  --chart-4: oklch(0.72 0.08 65); /* warm gold */
+  --chart-5: oklch(0.55 0.07 50); /* tan */
 
-  /* 背景：莫蘭迪暖米色 */
+  /* Background: warm beige */
   --background: oklch(0.945 0.022 68);
-  --foreground: oklch(0.26 0.05 50);  /* 深棕色文字 */
+  --foreground: oklch(0.26 0.05 50); /* dark brown text */
 
-  /* 卡片：奶油白 */
+  /* Cards: cream */
   --card: oklch(0.975 0.012 72);
   --card-foreground: oklch(0.26 0.05 50);
 
   --popover: oklch(0.975 0.012 72);
   --popover-foreground: oklch(0.26 0.05 50);
 
-  /* 次要色：珊瑚紅（側邊欄選中態） */
+  /* Secondary: coral (selected sidebar item) */
   --secondary: oklch(0.62 0.1 25);
   --secondary-foreground: oklch(0.98 0 0);
 
-  /* 靜音色 */
+  /* Muted */
   --muted: oklch(0.89 0.018 65);
-  --muted-foreground: oklch(0.50 0.03 55);
+  --muted-foreground: oklch(0.5 0.03 55);
 
-  /* 強調色：暖沙 hover 色 */
+  /* Accent: warm sand hover */
   --accent: oklch(0.89 0.022 65);
   --accent-foreground: oklch(0.26 0.05 50);
 
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
 
-  /* 邊框 / 輸入框 */
+  /* Borders / inputs */
   --border: oklch(0.855 0.028 65);
   --input: oklch(0.975 0.012 72);
   --ring: oklch(0.35 0.08 148);
 
-  /* 側邊欄：比背景略淡的奶油色 */
+  /* Sidebar: cream, slightly lighter than the background */
   --sidebar: oklch(0.965 0.018 70);
   --sidebar-foreground: oklch(0.26 0.05 50);
   --sidebar-accent: oklch(0.89 0.022 65);
@@ -105,17 +105,17 @@
   --sidebar-primary: oklch(0.55 0.09 148);
   --sidebar-primary-foreground: oklch(0.98 0 0);
   --background: oklch(0.19 0.02 55);
-  --foreground: oklch(0.90 0.015 68);
+  --foreground: oklch(0.9 0.015 68);
   --card: oklch(0.24 0.022 55);
-  --card-foreground: oklch(0.90 0.015 68);
+  --card-foreground: oklch(0.9 0.015 68);
   --popover: oklch(0.24 0.022 55);
-  --popover-foreground: oklch(0.90 0.015 68);
+  --popover-foreground: oklch(0.9 0.015 68);
   --secondary: oklch(0.62 0.1 25);
   --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.30 0.018 55);
+  --muted: oklch(0.3 0.018 55);
   --muted-foreground: oklch(0.68 0.018 65);
-  --accent: oklch(0.30 0.018 55);
-  --accent-foreground: oklch(0.90 0.015 68);
+  --accent: oklch(0.3 0.018 55);
+  --accent-foreground: oklch(0.9 0.015 68);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(1 0 0 / 10%);
@@ -125,11 +125,11 @@
   --chart-2: oklch(0.65 0.1 148);
   --chart-3: oklch(0.62 0.1 25);
   --chart-4: oklch(0.72 0.08 65);
-  --chart-5: oklch(0.60 0.07 50);
+  --chart-5: oklch(0.6 0.07 50);
   --sidebar: oklch(0.22 0.02 55);
-  --sidebar-foreground: oklch(0.90 0.015 68);
-  --sidebar-accent: oklch(0.30 0.018 55);
-  --sidebar-accent-foreground: oklch(0.90 0.015 68);
+  --sidebar-foreground: oklch(0.9 0.015 68);
+  --sidebar-accent: oklch(0.3 0.018 55);
+  --sidebar-accent-foreground: oklch(0.9 0.015 68);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.55 0.09 148);
 }
@@ -197,26 +197,30 @@
   }
 }
 
-/* 森林暖色背景圖案 */
+/* Warm background pattern */
 @layer components {
   .nordic-gradient-bg {
     @apply relative overflow-hidden;
-    background: linear-gradient(135deg, oklch(0.945 0.022 68) 0%, oklch(0.935 0.028 62) 100%);
+    background: linear-gradient(
+      135deg,
+      oklch(0.945 0.022 68) 0%,
+      oklch(0.935 0.028 62) 100%
+    );
   }
 
   .nordic-gradient-bg::before {
-    content: '';
+    content: "";
     @apply absolute top-0 right-0 w-96 h-96 rounded-full opacity-5;
     background: oklch(0.35 0.08 148);
   }
 
   .nordic-gradient-bg::after {
-    content: '';
+    content: "";
     @apply absolute bottom-0 left-0 w-80 h-80 rounded-full opacity-5;
     background: oklch(0.62 0.1 25);
   }
 
-  /* 統計卡片 */
+  /* Stat cards */
   .stat-card {
     @apply bg-card text-card-foreground rounded-2xl border border-border p-6 flex flex-col gap-2 shadow-sm hover:shadow-md transition-shadow;
   }
@@ -229,7 +233,7 @@
     @apply text-sm text-muted-foreground font-medium;
   }
 
-  /* 表單群組 */
+  /* Form groups */
   .form-group {
     @apply flex flex-col gap-2;
   }
@@ -238,7 +242,7 @@
     @apply text-sm font-semibold text-foreground;
   }
 
-  /* 空狀態 */
+  /* Empty states */
   .empty-state {
     @apply flex flex-col items-center justify-center gap-4 py-12 text-center;
   }
@@ -255,12 +259,12 @@
     @apply text-sm text-muted-foreground;
   }
 
-  /* 加載狀態 */
+  /* Loading states */
   .loading-spinner {
     @apply inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin;
   }
 
-  /* 徽章 */
+  /* Badges */
   .badge {
     @apply inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium;
   }
@@ -277,18 +281,18 @@
     @apply bg-accent/10 text-accent;
   }
 
-  /* 分隔線 */
+  /* Dividers */
   .divider {
     @apply h-px bg-border;
   }
 
-  /* 響應式網格 */
+  /* Responsive grid */
   .grid-auto-fit {
     @apply grid gap-4;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
 
-  /* 響應式隱藏 */
+  /* Responsive visibility */
   .hide-on-mobile {
     @apply hidden md:block;
   }
@@ -298,7 +302,7 @@
   }
 }
 
-/* 動畫關鍵幀 */
+/* Keyframes */
 @keyframes fade-in {
   from {
     opacity: 0;

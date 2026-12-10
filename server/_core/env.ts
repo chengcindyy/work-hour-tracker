@@ -7,18 +7,18 @@ export const ENV = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
-  /** 設為 true 時停用 dev 自動登入，方便測試 OAuth */
+  /** When true, disables the development auto-login so OAuth can be tested */
   disableDevFallback: process.env.DISABLE_DEV_FALLBACK === "true",
-  /** VAPID 公鑰，用於前端 PushManager.subscribe */
+  /** VAPID public key, used by PushManager.subscribe in the browser */
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? "",
-  /** VAPID 私鑰，用於後端 web-push 發送 */
+  /** VAPID private key, used by web-push on the server */
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
-  /** QStash bearer token，用於建立/取消延遲提醒任務 */
+  /** QStash bearer token for scheduling and cancelling reminder jobs */
   qstashToken: process.env.QSTASH_TOKEN ?? "",
   /** QStash API base URL */
   qstashBaseUrl: process.env.QSTASH_BASE_URL ?? "https://qstash.upstash.io",
-  /** QStash 回打 internal endpoint 時附帶的 bearer token */
+  /** Bearer token QStash sends when calling back the internal reminder endpoint */
   reminderWebhookToken: process.env.REMINDER_WEBHOOK_TOKEN ?? "",
-  /** 提醒時間與排程使用的 IANA 時區 */
+  /** Default IANA time zone for reminders and scheduling */
   timeZone: process.env.TZ ?? "America/Los_Angeles",
 };

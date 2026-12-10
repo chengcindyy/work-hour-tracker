@@ -26,7 +26,10 @@ function isPortAvailable(port: number, host: string): Promise<boolean> {
   });
 }
 
-async function findAvailablePort(startPort: number, host: string): Promise<number> {
+async function findAvailablePort(
+  startPort: number,
+  host: string
+): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
     if (await isPortAvailable(port, host)) {
       return port;
@@ -45,13 +48,17 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  // 版本檢查 API（供客戶端比對是否有更新，dev 時回傳 0）
+  // Version endpoint, so clients can detect new deploys (returns 0 in development)
   app.get("/api/version", (_req, res) => {
     if (process.env.NODE_ENV !== "production") {
       return res.json({ version: "0" });
     }
     try {
-      const versionPath = path.join(import.meta.dirname, "public", "version.json");
+      const versionPath = path.join(
+        import.meta.dirname,
+        "public",
+        "version.json"
+      );
       if (fs.existsSync(versionPath)) {
         const data = fs.readFileSync(versionPath, "utf-8");
         res.json(JSON.parse(data));
@@ -91,7 +98,9 @@ async function startServer() {
   }
 
   server.listen(port, host, () => {
-    console.log(`Server running on http://localhost:${port}/ (bound to ${host})`);
+    console.log(
+      `Server running on http://localhost:${port}/ (bound to ${host})`
+    );
     if (isPushConfigured()) {
       if (isQStashReminderConfigured()) {
         console.log("[Push] QStash reminder scheduling enabled");

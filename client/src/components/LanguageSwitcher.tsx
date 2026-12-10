@@ -20,7 +20,7 @@ export function LanguageSwitcher({ className, id }: Props) {
   return (
     <Select
       value={i18n.language === "en" ? "en" : "zh-TW"}
-      onValueChange={(v) => {
+      onValueChange={v => {
         void i18n.changeLanguage(v as AppLocale);
       }}
     >
@@ -28,7 +28,7 @@ export function LanguageSwitcher({ className, id }: Props) {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {SUPPORTED_LOCALES.map((code) => (
+        {SUPPORTED_LOCALES.map(code => (
           <SelectItem key={code} value={code}>
             {code === "zh-TW" ? t("language.zhTW") : t("language.en")}
           </SelectItem>
