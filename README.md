@@ -1,108 +1,83 @@
 # Work Hour Tracker
 
-A single-user MVP web application for tracking work hours and income.
+A mobile-first Progressive Web App for logging work hours and earnings, built for massage therapists and other part-time workers who get paid by more than one shop.
 
-This project is designed as a practical tool for managing work records, service rates, and monthly earnings.
+**Live:** https://work-hour-tracker.fly.dev  ·  In daily use by 5+ workers since early 2026
 
-⚠️ Currently in MVP stage.
+<!-- Add 2–3 screenshots here, e.g. ![Dashboard](docs/dashboard.png) -->
 
----
+## Why I built it
 
-## ✨ Features
+Friends working at several massage shops were tracking hours, commissions, and tips in notebooks and spreadsheets. Every shop pays differently — hourly or commission, settling on fixed days, at month end, or every two weeks — so working out "what should I be paid this period?" was tedious and error-prone. This app makes logging a shift take a few taps and does the math for each shop's pay rules.
 
-- DEV single-user mode (no login required in development)
-- Shop management
-- Service type management (supports different hourly rates)
-- Work record tracking
-- Automatic earnings calculation
-- Monthly statistics
-- Docker-based PostgreSQL setup
+## Features
 
----
+- **Multiple workers per account** — one person can manage records for several family members or coworkers
+- **Flexible pay rules per shop** — hourly rates per service type, or a commission rate on the service amount; cash and card tips tracked separately
+- **Settlement periods** — fixed settlement days (e.g. the 8th and 23rd), month end, or a repeating N-day cycle; stats can be filtered by period
+- **Stats and charts** — totals by shop, earnings with/without tips, weekly and monthly trend lines
+- **Daily push reminders** — Web Push notifications to log hours, scheduled per user time zone
+- **Installable PWA** — home-screen install on iOS and Android, offline caching, and an in-app prompt when a new version is deployed
+- **English and Traditional Chinese** UI, CSV export, Google sign-in
 
-## 🛠 Tech Stack
+## Tech stack
 
-- React + Vite
-- TypeScript
-- tRPC
-- PostgreSQL
-- Docker
-- React Query
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), TanStack Query, Recharts, i18next |
+| API | tRPC (end-to-end types) with Zod input validation, Express |
+| Data | PostgreSQL, Drizzle ORM and migrations |
+| Auth | Google OAuth 2.0, signed JWT session cookies |
+| Notifications | Web Push (VAPID), Upstash QStash for scheduled reminders |
+| Testing | Vitest |
+| DevOps | Docker (multi-stage build), GitHub Actions CI/CD, Fly.io |
 
----
+## Architecture
 
-## 🧪 Development Setup
+```
+client/   React SPA (pages, components, i18n, service worker in public/sw.js)
+server/   Express + tRPC API
+  routers.ts           tRPC procedures (shops, records, stats, settings)
+  db.ts                Drizzle queries
+  _core/               auth, push reminders, settlement-period logic
+shared/   Types and constants used by both client and server
+drizzle/  Schema and SQL migrations
+```
 
-### 1. Install dependencies
+The client calls the server through tRPC, so API inputs and outputs are type-checked end to end. Settlement-period calculation lives in `server/_core/settlementUtils.ts` and is covered by unit tests.
+
+Reminders can run two ways: an in-process scheduler, or — when `QSTASH_TOKEN` is set — one-off QStash jobs that call back into the app. The second lets the Fly.io machine stop when idle and still send reminders on time.
+
+## Getting started
+
+Requirements: Node 22, pnpm 10, Docker.
 
 ```bash
 pnpm install
+cp .env.example .env          # fill in values
+docker compose up -d          # local PostgreSQL
+pnpm db:push                  # apply migrations
+pnpm dev                      # http://localhost:3000
 ```
 
-### 2. Start development server
+In development a demo user is signed in automatically; set `DISABLE_DEV_FALLBACK=true` to test Google sign-in.
 
-```bash
-pnpm dev
-```
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server with hot reload |
+| `pnpm check` | Type-check |
+| `pnpm test` | Run unit tests |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm generate-vapid` | Generate Web Push keys |
 
-### DEV Mode Behavior
+## CI/CD
 
-Automatically seeds a fallback user (id=1)
+Every push and pull request runs type-checking, tests, and a production build in GitHub Actions. Pushes to `main` that pass are deployed to Fly.io with `flyctl deploy`.
 
-No login required in development
+## How it was built
 
-Production mode still requires authentication
+I designed and built this app with AI coding tools (Manus for the initial scaffold, then Cursor). I set the requirements, data model, and pay rules with the people using it, reviewed and tested the generated code, and shipped changes based on their feedback.
 
-## 🚀 Production Build
-pnpm build
-pnpm start
+## License
 
-## 📦 Database
-
-PostgreSQL (Docker)
-
-Tables:
-users
-workers（成員／工作者，一個帳號可多個成員）
-shops
-serviceTypes
-workRecords
-notificationSettings
-
-### 若「新增成員」失敗（資料庫尚未有 workers 表）
-
-若資料庫是舊版建好的、從未跑過包含 workers 的 migration，請在專案根目錄執行：
-
-```bash
-pnpm run db:migrate-add-workers
-```
-
-會建立 `workers` 表、在 `workRecords` 加上 `workerId`，並為每位使用者建立預設成員、把既有工時掛到該成員。完成後重啟 dev server，再到設定頁新增成員即可。
-
-### 推播通知（本地測試）
-
-1. 產生 VAPID 金鑰：
-   ```bash
-   pnpm run generate-vapid
-   ```
-2. 將輸出複製到 `.env`（建立 `VAPID_PUBLIC_KEY` 和 `VAPID_PRIVATE_KEY`）
-3. 執行遷移：
-   ```bash
-   pnpm run db:migrate-add-push-subscriptions
-   ```
-4. 重啟 `pnpm dev`
-5. 開啟設定頁 → 啟用推播 → 點「保存設定」→ 允許通知
-6. 點「訂閱推播」完成訂閱，於設定時間會收到工時提醒
-
-## 🧭 Roadmap
-
-Improve Work Record UX (auto-select service type when only one option)
-Simplified personal mode
-CSV export
-PWA support
-UI polish
-
-## 📌 Notes
-
-This project is built as a practical MVP with real-world usage in mind.
-Architecture separates development and production behavior to ensure safety and flexibility.
+MIT
