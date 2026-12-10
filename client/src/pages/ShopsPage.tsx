@@ -569,12 +569,12 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-muted-foreground">週期天數</label>
+                    <label className="text-sm text-muted-foreground">{t("shops.cycleDaysLabel")}</label>
                     <Input
                       type="number"
                       min="1"
                       max="31"
-                      placeholder="例如：14（每兩週）"
+                      placeholder={t("shops.cycleDaysPlaceholder")}
                       className="mt-1"
                       value={formData.settlementCycleDays}
                       onChange={(e) =>

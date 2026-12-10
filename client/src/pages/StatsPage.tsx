@@ -327,7 +327,7 @@ export default function StatsPage() {
                   size="sm"
                   onClick={() => setDateRange(appTime.currentMonthPickerRange())}
                 >
-                  重置
+                  {t("stats.reset")}
                 </Button>
               </div>
             </div>
@@ -386,7 +386,7 @@ export default function StatsPage() {
                       setSelectedPeriod(null);
                     }}
                   >
-                    清除選擇
+                    {t("stats.clearSelection")}
                   </Button>
                 )}
               </PopoverContent>

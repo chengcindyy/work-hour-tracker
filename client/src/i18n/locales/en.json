@@ -350,6 +350,7 @@
     "detailService": "Service",
     "detailIncome": "Income",
     "detailCommission": "commission",
+    "detailCommissionPart": ", commission {{amount}}",
     "totalHoursLabel": "Total",
     "hoursUnit": "h",
     "tipsLine": "Tips: cash {{cash}} / card {{card}}",

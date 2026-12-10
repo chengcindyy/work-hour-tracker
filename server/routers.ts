@@ -95,7 +95,7 @@ export const appRouter = router({
     create: protectedProcedure
       .input(
         z.object({
-          name: z.string().min(1, "成員名稱不能為空"),
+          name: z.string().min(1, "Member name is required"),
         })
       )
       .mutation(({ ctx, input }) => {
@@ -118,7 +118,7 @@ export const appRouter = router({
         if (Object.keys(updates).length === 0) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "請提供要更新的欄位（name 或 isActive）",
+            message: "Provide a field to update (name or isActive)",
           });
         }
         return updateWorker(ctx.user.id, input.workerId, updates);
@@ -157,7 +157,7 @@ export const appRouter = router({
       .input(
         z.object({
           workerId: z.number(),
-          name: z.string().min(1, "店家名稱不能為空"),
+          name: z.string().min(1, "Shop name is required"),
           description: z.string().optional(),
           payType: z.enum(["hourly", "commission"]).default("hourly"),
           shopCommissionRate: z.number().min(0).max(1).optional(),
@@ -172,19 +172,19 @@ export const appRouter = router({
         if (input.payType === "commission" && (input.shopCommissionRate == null || input.shopCommissionRate < 0 || input.shopCommissionRate > 1)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "抽成制請設定店家抽成比例（0～1）",
+            message: "Commission pay requires a shop commission rate (0–1)",
           });
         }
         if (input.settlementType === "fixed_dates" && (!input.settlementDates || input.settlementDates.length === 0)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "固定日期模式請設定結算日期（1～31）",
+            message: "Fixed-date settlement requires settlement days (1–31)",
           });
         }
         if (input.settlementType === "cycle" && (!input.settlementAnchorDate || !input.settlementCycleDays)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "週期制請設定錨點日期與週期天數",
+            message: "Cycle settlement requires an anchor date and cycle length",
           });
         }
         const settlement =
@@ -227,25 +227,25 @@ export const appRouter = router({
         await assertWorkerBelongsToUser(input.workerId, ctx.user.id);
         const shop = await getShopById(input.shopId, ctx.user.id, input.workerId);
         if (!shop) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
         const targetPayType = input.payType ?? (shop as any).payType ?? "hourly";
         if (targetPayType === "commission" && input.shopCommissionRate == null && (shop as any).shopCommissionRate == null) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "抽成制請設定店家抽成比例（0～1）",
+            message: "Commission pay requires a shop commission rate (0–1)",
           });
         }
         if (input.settlementType === "fixed_dates" && (input.settlementDates == null || input.settlementDates.length === 0)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "固定日期模式請設定結算日期（1～31）",
+            message: "Fixed-date settlement requires settlement days (1–31)",
           });
         }
         if (input.settlementType === "cycle" && (input.settlementAnchorDate == null || input.settlementCycleDays == null)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "週期制請設定錨點日期與週期天數",
+            message: "Cycle settlement requires an anchor date and cycle length",
           });
         }
 
@@ -285,7 +285,7 @@ export const appRouter = router({
         await assertWorkerBelongsToUser(input.workerId, ctx.user.id);
         const shop = await getShopById(input.shopId, ctx.user.id, input.workerId);
         if (!shop) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
 
         await deleteShop(input.shopId, ctx.user.id, input.workerId);
@@ -306,7 +306,7 @@ export const appRouter = router({
         await assertWorkerBelongsToUser(input.workerId, ctx.user.id);
         const shop = await getShopById(input.shopId, ctx.user.id, input.workerId);
         if (!shop) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
 
         return getShopServiceTypes(input.shopId, input.workerId);
@@ -323,8 +323,8 @@ export const appRouter = router({
         z.object({
           shopId: z.number(),
           workerId: z.number(),
-          name: z.string().min(1, "服務類型名稱不能為空"),
-          hourlyPay: z.number().min(0, "時薪不能為負數"),
+          name: z.string().min(1, "Service type name is required"),
+          hourlyPay: z.number().min(0, "Hourly pay cannot be negative"),
           description: z.string().optional(),
         })
       )
@@ -333,11 +333,11 @@ export const appRouter = router({
 
         const shop = await getShopById(input.shopId, ctx.user.id, input.workerId);
         if (!shop) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
         const payType = (shop as any).payType ?? "hourly";
         if (payType === "hourly" && input.hourlyPay <= 0) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "時薪制店家的時薪必須大於 0" });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Hourly pay must be greater than 0 for hourly shops" });
         }
 
         return createServiceType(
@@ -362,10 +362,10 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const serviceType = await getServiceTypeById(input.serviceTypeId);
         if (!serviceType) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "服務類型不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Service type not found" });
         }
         if (input.hourlyPay !== undefined && input.hourlyPay < 0) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "時薪不能為負數" });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Hourly pay cannot be negative" });
         }
 
         return updateServiceType(input.serviceTypeId, {
@@ -381,7 +381,7 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const serviceType = await getServiceTypeById(input.serviceTypeId);
         if (!serviceType) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "服務類型不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Service type not found" });
         }
 
         await deleteServiceType(input.serviceTypeId);
@@ -419,15 +419,15 @@ export const appRouter = router({
           workerId: z.number(),
           shopId: z.number(),
           serviceTypeId: z.number().optional(),
-          workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式必須為 YYYY-MM-DD"),
+          workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format"),
           hours: z.number().min(0).optional(),
           serviceAmount: z.number().positive().optional(),
           lineItems: z
             .array(z.object({ serviceTypeId: z.number(), hours: z.number().positive() }))
-            .min(1, "時薪制請至少新增一筆項目")
+            .min(1, "Hourly pay requires at least one line item")
             .optional(),
-          cashTips: z.number().nonnegative("現金小費不能為負數").default(0),
-          cardTips: z.number().nonnegative("刷卡小費不能為負數").default(0),
+          cashTips: z.number().nonnegative("Cash tips cannot be negative").default(0),
+          cardTips: z.number().nonnegative("Card tips cannot be negative").default(0),
           notes: z.string().optional(),
         })
       )
@@ -436,18 +436,18 @@ export const appRouter = router({
 
         const shop = await getShopById(input.shopId, ctx.user.id, input.workerId);
         if (!shop) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
 
         const payType = (shop as any).payType ?? "hourly";
 
         if (payType === "hourly") {
           if (!input.lineItems || input.lineItems.length === 0) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "時薪制請至少新增一筆項目" });
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Hourly pay requires at least one line item" });
           }
           for (const item of input.lineItems) {
             const st = await getServiceTypeById(item.serviceTypeId);
-            if (!st) throw new TRPCError({ code: "NOT_FOUND", message: `服務類型 ${item.serviceTypeId} 不存在` });
+            if (!st) throw new TRPCError({ code: "NOT_FOUND", message: `Service type ${item.serviceTypeId} not found` });
           }
           return createWorkRecord(
             ctx.user.id,
@@ -461,18 +461,18 @@ export const appRouter = router({
           );
         } else {
           if (input.serviceAmount == null || input.serviceAmount <= 0) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "抽成制請輸入服務總金額" });
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Commission pay requires the service total" });
           }
           if (input.serviceTypeId == null) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "抽成制請選擇服務類型" });
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Commission pay requires a service type" });
           }
           const serviceType = await getServiceTypeById(input.serviceTypeId);
           if (!serviceType) {
-            throw new TRPCError({ code: "NOT_FOUND", message: "服務類型不存在" });
+            throw new TRPCError({ code: "NOT_FOUND", message: "Service type not found" });
           }
           const rate = parseFloat((shop as any).shopCommissionRate as any);
           if (isNaN(rate) || rate < 0 || rate > 1) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "店家抽成比例設定有誤" });
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Shop commission rate is invalid" });
           }
           return createWorkRecord(
             ctx.user.id,
@@ -500,7 +500,7 @@ export const appRouter = router({
           workerId: z.number().optional(),
           shopId: z.number().optional(),
           serviceTypeId: z.number().optional(),
-          workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式必須為 YYYY-MM-DD").optional(),
+          workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format").optional(),
           hours: z.number().positive().optional(),
           serviceAmount: z.number().positive().optional(),
           lineItems: z
@@ -515,7 +515,7 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const record = await getWorkRecordById(input.recordId, ctx.user.id);
         if (!record) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "工時紀錄不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Work record not found" });
         }
 
         if (input.workerId !== undefined) {
@@ -540,16 +540,16 @@ export const appRouter = router({
         if (input.serviceAmount != null) {
           const shopId = input.shopId ?? record.shopId;
           const shop = await getShopByIdForUser(shopId, ctx.user.id);
-          if (!shop) throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          if (!shop) throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
           const rate = parseFloat((shop as any).shopCommissionRate as any);
           if (isNaN(rate) || rate < 0 || rate > 1) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "店家抽成比例設定有誤" });
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Shop commission rate is invalid" });
           }
           updates.shopCommissionRate = rate;
         } else if (input.lineItems != null && input.lineItems.length > 0 && !isCommissionRecord) {
           for (const item of input.lineItems) {
             const st = await getServiceTypeById(item.serviceTypeId);
-            if (!st) throw new TRPCError({ code: "NOT_FOUND", message: `服務類型 ${item.serviceTypeId} 不存在` });
+            if (!st) throw new TRPCError({ code: "NOT_FOUND", message: `Service type ${item.serviceTypeId} not found` });
           }
         } else if (input.hours != null && !isCommissionRecord && !input.lineItems) {
           let hourlyPay = input.serviceTypeId
@@ -567,7 +567,7 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const record = await getWorkRecordById(input.recordId, ctx.user.id);
         if (!record) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "工時紀錄不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Work record not found" });
         }
 
         await deleteWorkRecord(input.recordId, ctx.user.id);
@@ -635,7 +635,7 @@ export const appRouter = router({
         await assertWorkerBelongsToUser(input.workerId, ctx.user.id);
         const shop = await getShopById(input.shopId, ctx.user.id, input.workerId);
         if (!shop) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "店家不存在" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
         const config = {
           settlementType: (shop as any).settlementType ?? null,
@@ -668,7 +668,7 @@ export const appRouter = router({
       )
       .query(({ ctx, input }) => {
         if (input.startDate > input.endDate) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "開始日期不可晚於結束日期" });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Start date cannot be after end date" });
         }
         return getStatsForDateRange(
           ctx.user.id,
@@ -703,7 +703,7 @@ export const appRouter = router({
               d.defaultWorkerId !== undefined,
             {
               message:
-                "至少需要指定 uiLocale、currencyCode、timeZone 或 defaultWorkerId 其中一項",
+                "Provide at least one of uiLocale, currencyCode, timeZone, or defaultWorkerId",
             }
           )
       )
@@ -748,7 +748,7 @@ export const appRouter = router({
       .input(
         z.object({
           isEnabled: z.boolean(),
-          reminderTime: z.string().regex(/^\d{2}:\d{2}$/, "時間格式必須為 HH:mm"),
+          reminderTime: z.string().regex(/^\d{2}:\d{2}$/, "Time must be in HH:mm format"),
           reminderDays: z.array(z.number().min(0).max(6)),
         })
       )

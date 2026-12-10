@@ -497,22 +497,22 @@ export default function WorkRecordsPage() {
             const serviceAmount = isCommissionRecord ? parseFloat(record.serviceAmount as any) : 0;
             const shopCommissionAmount = record.shopCommissionAmount != null ? parseFloat(record.shopCommissionAmount as any) : 0;
             const detailText = isCommissionRecord ? (
-              <>服務 {formatCurrency(serviceAmount)} → 收入 {formatCurrency(parseFloat(record.totalEarnings as any))}{shopCommissionAmount > 0 && `，抽成 ${formatCurrency(shopCommissionAmount)}`}</>
+              <>{t("records.detailService")} {formatCurrency(serviceAmount)} → {t("records.detailIncome")} {formatCurrency(parseFloat(record.totalEarnings as any))}{shopCommissionAmount > 0 && t("records.detailCommissionPart", { amount: formatCurrency(shopCommissionAmount) })}</>
             ) : rec.lineItems && rec.lineItems.length > 0 ? (
               <>
-                Total{" "}
+                {t("records.totalHoursLabel")}{" "}
                 {Number(
                   rec.lineItems.reduce((sum, li) => sum + li.hours, 0).toFixed(2)
                 )}{" "}
-                小時
+                {t("records.hoursUnit")}
               </>
             ) : (
               <>
-                Total{" "}
+                {t("records.totalHoursLabel")}{" "}
                 {Number(
                   (record.hours != null ? parseFloat(record.hours as any) : 0).toFixed(2)
                 )}{" "}
-                小時
+                {t("records.hoursUnit")}
               </>
             );
             const cash = parseFloat((record as any).cashTips as any) || 0;

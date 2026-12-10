@@ -350,6 +350,7 @@
     "detailService": "服務",
     "detailIncome": "收入",
     "detailCommission": "抽成",
+    "detailCommissionPart": "，抽成 {{amount}}",
     "totalHoursLabel": "總計",
     "hoursUnit": "小時",
     "tipsLine": "小費：現金 {{cash}} / 刷卡 {{card}}",

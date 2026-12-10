@@ -1,7 +1,7 @@
 {
-  "name": "工時登記系統",
+  "name": "工時登記 · Work Hour Tracker",
   "short_name": "工時登記",
-  "description": "為按摩師和兼職工作者設計的工時登記和統計系統",
+  "description": "Log work hours, tips, and commission across multiple shops.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -22,7 +22,9 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["productivity"],
+  "categories": [
+    "productivity"
+  ],
   "screenshots": [
     {
       "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 720'><rect fill='%23f8f6f3' width='540' height='720'/><text x='270' y='360' font-size='60' font-weight='bold' fill='%234f46e5' text-anchor='middle' dominant-baseline='middle' font-family='system-ui'>工時登記系統</text></svg>",
@@ -68,5 +70,6 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "lang": "zh-Hant"
 }
