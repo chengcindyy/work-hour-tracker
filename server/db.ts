@@ -35,6 +35,11 @@ import {
 } from "@shared/timeZones";
 import { toZonedTime } from "date-fns-tz";
 import { ENV } from "./_core/env";
+import {
+  getRecordServiceHours,
+  ServiceHoursTotals,
+  type ServiceHoursEntry,
+} from "./_core/serviceHours";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _pool: Pool | null = null;
@@ -906,6 +911,8 @@ export type StatsResult = {
       cashTips: number;
       cardTips: number;
       shopCommission: number;
+      /** Hours per service type, sorted by name */
+      serviceHours: ServiceHoursEntry[];
     }
   >;
 };
@@ -929,6 +936,7 @@ async function aggregateWorkRecordsToStats(
     shopIdsFilter != null && shopIdsFilter.length > 0
       ? new Set(shopIdsFilter)
       : null;
+  const serviceHoursByShop = new Map<number, ServiceHoursTotals>();
 
   for (const record of records) {
     if (shopIdsSet != null && !shopIdsSet.has(record.shopId)) continue;
@@ -965,8 +973,16 @@ async function aggregateWorkRecordsToStats(
         cashTips: 0,
         cardTips: 0,
         shopCommission: 0,
+        serviceHours: [],
       };
     }
+
+    let shopServiceHours = serviceHoursByShop.get(record.shopId);
+    if (!shopServiceHours) {
+      shopServiceHours = new ServiceHoursTotals();
+      serviceHoursByShop.set(record.shopId, shopServiceHours);
+    }
+    shopServiceHours.add(getRecordServiceHours(record));
 
     stats.byShop[record.shopId].hours += hours;
     stats.byShop[record.shopId].earnings += earnings;
@@ -974,6 +990,20 @@ async function aggregateWorkRecordsToStats(
     stats.byShop[record.shopId].cashTips += cashTips;
     stats.byShop[record.shopId].cardTips += cardTips;
     stats.byShop[record.shopId].shopCommission += shopCommission;
+  }
+
+  // Resolve names for service types that came from records without line items
+  const serviceTypeNames = new Map<number, string>();
+  for (const [shopId, totals] of Array.from(serviceHoursByShop)) {
+    for (const id of totals.unnamedIds()) {
+      if (!serviceTypeNames.has(id)) {
+        const st = await getServiceTypeById(id);
+        if (st) serviceTypeNames.set(id, st.name);
+      }
+      const name = serviceTypeNames.get(id);
+      if (name) totals.setName(id, name);
+    }
+    stats.byShop[shopId].serviceHours = totals.toArray();
   }
 
   return stats;

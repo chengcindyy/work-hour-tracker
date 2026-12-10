@@ -650,25 +650,28 @@ export default function StatsPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-border">
-                        <th className="text-left px-4 py-3 font-semibold text-foreground">
+                        <th className="text-left px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thShop")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thHours")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
+                          {t("stats.thServiceHours")}
+                        </th>
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thEarnings")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thCashTips")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thCardTips")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thCommission")}
                         </th>
-                        <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        <th className="text-right px-4 py-3 font-semibold text-foreground whitespace-nowrap">
                           {t("stats.thAvgHourly")}
                         </th>
                       </tr>
@@ -689,6 +692,18 @@ export default function StatsPage() {
                             </td>
                             <td className="text-right px-4 py-3 text-muted-foreground">
                               {formatHours(data.hours)}
+                            </td>
+                            <td className="text-right px-4 py-3 text-muted-foreground whitespace-nowrap">
+                              {data.serviceHours?.length ? (
+                                data.serviceHours.map(item => (
+                                  <div key={item.serviceTypeId ?? "other"}>
+                                    {item.name ?? t("stats.serviceOther")} ={" "}
+                                    {formatHours(item.hours)}
+                                  </div>
+                                ))
+                              ) : (
+                                <span>—</span>
+                              )}
                             </td>
                             <td className="text-right px-4 py-3 font-semibold text-primary">
                               {formatCurrency(data.earnings)}
