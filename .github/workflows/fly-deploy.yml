@@ -1,15 +1,38 @@
+# CI: type-check, test, and build on every push and pull request.
+# CD: deploy to Fly.io only when main passes CI.
 # See https://fly.io/docs/app-guides/continuous-deployment-with-github-actions/
 
-name: Fly Deploy
+name: CI / Deploy
 on:
   push:
     branches:
       - main
+  pull_request:
+
 jobs:
+  test:
+    name: Type-check, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+        env:
+          TZ: America/Vancouver
+      - run: pnpm build
+
   deploy:
     name: Deploy app
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    concurrency: deploy-group    # optional: ensure only one action runs at a time
+    concurrency: deploy-group    # ensure only one deploy runs at a time
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master
