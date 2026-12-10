@@ -322,7 +322,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
 
   return (
     <div className={variant === "embedded" ? "space-y-4" : "space-y-6"}>
-      {/* 標題和按鈕 */}
+      {/* Header and actions */}
       <div
         className={
           variant === "page"
@@ -349,7 +349,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
         </Card>
       ) : (
       <>
-      {/* 店家列表 */}
+      {/* Shop list */}
       {isLoading ? (
         <div className="flex justify-center py-12">
           <div className="loading-spinner" />
@@ -437,7 +437,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
       </>
       )}
 
-      {/* 新增/編輯對話框 */}
+      {/* Add / edit dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -608,7 +608,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
         </DialogContent>
       </Dialog>
 
-      {/* 時薪設定 / 服務類型對話框 */}
+      {/* Hourly rates / service types dialog */}
       <Dialog
         open={!!ratesDialogShopId}
         onOpenChange={(open) => !open && handleCloseRatesDialog()}
@@ -626,7 +626,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
           </DialogHeader>
 
           <div className="space-y-4">
-            {/* 現有服務類型列表 */}
+            {/* Existing service types */}
             <div className="form-group">
               <label className="form-label">{t("shops.existingListLabel")}</label>
               {serviceTypes && serviceTypes.length > 0 ? (
@@ -661,7 +661,7 @@ export function ShopsManager({ variant = "page" }: { variant?: ShopsManagerVaria
               )}
             </div>
 
-            {/* 新增 / 編輯 服務類型表單 */}
+            {/* Add / edit service type form */}
             <div className="form-group">
               <label className="form-label">
                 {editingServiceTypeId ? t("shops.labelEditService") : t("shops.labelAddService")}

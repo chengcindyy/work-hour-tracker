@@ -14,7 +14,7 @@ import {
   publishReminderJob,
 } from "./reminderJobs";
 
-/** 依使用者偏好時區重排 QStash 推播提醒（時區變更或設定更新時呼叫） */
+/** Reschedule a user's QStash reminder in their preferred time zone (called when the time zone or settings change) */
 export async function rescheduleUserPushReminders(
   userId: number,
   req: Pick<Request, "protocol" | "get">

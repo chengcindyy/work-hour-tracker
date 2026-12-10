@@ -22,7 +22,7 @@ export function AuthPrefetcher() {
           });
         }
       } catch {
-        /* 未登入 */
+        /* not signed in */
       }
     })();
   }, [utils]);

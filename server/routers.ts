@@ -86,7 +86,7 @@ export const appRouter = router({
     }),
   }),
 
-  // ============ 成員／工作者管理 ============
+  // ============ Workers (members) ============
   workers: router({
     list: protectedProcedure.query(({ ctx }) => {
       return getUserWorkers(ctx.user.id);
@@ -137,7 +137,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 店家管理 ============
+  // ============ Shops ============
   shops: router({
     list: protectedProcedure
       .input(z.object({ workerId: z.number() }))
@@ -293,7 +293,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 服務類型管理 ============
+  // ============ Service types ============
   serviceTypes: router({
     listByShop: protectedProcedure
       .input(
@@ -389,7 +389,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 工時紀錄管理 ============
+  // ============ Work records ============
   workRecords: router({
     list: protectedProcedure
       .input(
@@ -575,7 +575,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 統計報表 ============
+  // ============ Stats ============
   stats: router({
     monthlyStats: protectedProcedure
       .input(
@@ -680,7 +680,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 帳號 UI 偏好（語言、時區、顯示幣別）============
+  // ============ Account preferences (language, time zone, currency) ============
   userPreferences: router({
     get: protectedProcedure.query(({ ctx }) => {
       return getUserPreferencesForUser(ctx.user.id);
@@ -720,7 +720,7 @@ export const appRouter = router({
       }),
   }),
 
-  // ============ 推播通知設定 ============
+  // ============ Notification settings ============
   notifications: router({
     getSettings: protectedProcedure.query(({ ctx }) => {
       return getNotificationSettings(ctx.user.id).then(toPublicNotificationSettings);

@@ -5,7 +5,7 @@ const urlsToCache = [
   "/manifest.json",
 ];
 
-// 安裝 Service Worker
+// Install
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -15,7 +15,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// 激活 Service Worker
+// Activate: remove old caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -30,39 +30,39 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// 開發環境（localhost）：不攔截，讓請求直接打到伺服器，避免快取舊的 HMR WebSocket 設定
+// Development (localhost): don't intercept, so requests go straight to the dev server and stale HMR WebSocket config isn't cached
 const isDev = self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
-// 離線 fallback：避免 respondWith 收到 undefined 導致 TypeError
+// Offline fallbacks, so respondWith never receives undefined (which throws a TypeError)
 const OFFLINE_HTML = new Response(
-  '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>離線</title></head><body style="font-family:system-ui;padding:2rem;text-align:center"><h1>目前無法連線</h1><p>請檢查網路連線後再試。</p></body></html>',
+  '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>離線 · Offline</title></head><body style="font-family:system-ui;padding:2rem;text-align:center"><h1>目前無法連線 · You are offline</h1><p>請檢查網路連線後再試。<br>Check your connection and try again.</p></body></html>',
   { headers: { "Content-Type": "text/html; charset=utf-8" }, status: 503, statusText: "Service Unavailable" }
 );
 const OFFLINE_JSON = new Response(
-  JSON.stringify({ error: "離線", message: "請檢查網路連線後再試。" }),
+  JSON.stringify({ error: "offline", message: "Check your connection and try again." }),
   { headers: { "Content-Type": "application/json" }, status: 503, statusText: "Service Unavailable" }
 );
 
-// 攔截請求
+// Fetch handling
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // 開發環境不攔截，避免快取導致 HMR WebSocket 連到錯誤 port
+  // Skip in development so caching doesn't point the HMR WebSocket at the wrong port
   if (isDev) {
     return;
   }
 
-  // 跳過非 GET 請求
+  // Only handle GET requests
   if (request.method !== "GET") {
     return;
   }
 
-  // 跳過 API 請求（允許在線時使用最新數據）
+  // API requests: network first, so online users always get fresh data
   if (request.url.includes("/api/")) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          // 複製響應以便緩存
+          // Clone the response so it can be cached
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(request, responseClone);
@@ -76,7 +76,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML / 導航請求：Network First（優先從網路取得最新版本，deploy 後用戶可即時取得更新）
+  // HTML / navigation: network first, so users get a new deploy right away
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request, { cache: "reload" })
@@ -97,7 +97,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 靜態資源（JS、CSS 等）：優先使用緩存，失敗時使用網絡
+  // Static assets (JS, CSS, etc.): cache first, fall back to network
   event.respondWith(
     caches.match(request).then((response) => {
       if (response) {
@@ -106,12 +106,12 @@ self.addEventListener("fetch", (event) => {
 
       return fetch(request)
         .then((response) => {
-          // 不緩存非成功的響應
+          // Don't cache unsuccessful responses
           if (!response || response.status !== 200 || response.type === "error") {
             return response;
           }
 
-          // 複製響應以便緩存
+          // Clone the response so it can be cached
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(request, responseClone);
@@ -126,7 +126,7 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// 推播通知
+// Push notifications (fallback copy is used only if the payload is missing)
 self.addEventListener("push", (event) => {
   let title = "工時登記系統";
   let body = "別忘了登記今天的工時喔！";
@@ -161,7 +161,7 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// 通知點擊
+// Notification click: focus an open window or open the app
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
@@ -188,7 +188,7 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
-// 後台同步（用於離線時的數據同步）
+// Background sync (placeholder for syncing data entered offline)
 self.addEventListener("sync", (event) => {
   if (event.tag === "sync-work-records") {
     event.waitUntil(syncWorkRecords());
@@ -197,10 +197,10 @@ self.addEventListener("sync", (event) => {
 
 async function syncWorkRecords() {
   try {
-    // 這裡可以實現離線數據同步邏輯
-    // 例如：從本地存儲獲取待同步的數據，然後發送到服務器
-    console.log("同步工時紀錄...");
+    // Offline sync logic would go here,
+    // e.g. read pending entries from local storage and send them to the server
+    console.log("Syncing work records...");
   } catch (error) {
-    console.error("同步失敗:", error);
+    console.error("Sync failed:", error);
   }
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 執行「預設成員偏好」migration。
- * 新增 userPreferences.defaultWorkerId。
+ * Run the default-member preference migration.
+ * Adds userPreferences.defaultWorkerId.
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-add-default-worker-preference-migration.mjs
  */
 

@@ -1,8 +1,8 @@
 /**
- * 執行「結算設定」migration。
- * 新增 shops.settlementType、settlementDates、settlementAnchorDate、settlementCycleDays。
+ * Run the settlement settings migration.
+ * Adds shops.settlementType, settlementDates, settlementAnchorDate, settlementCycleDays.
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-add-settlement-migration.mjs
  */
 

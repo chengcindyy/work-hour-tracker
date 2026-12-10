@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 
 type WorkersContextValue = {
-  workers: any[]; // TRPC 型別推論自 hooks，這裡用 any 簡化前端型別依賴
+  workers: any[]; // tRPC infers this type from the hooks; `any` keeps this context decoupled
   selectedWorkerId: number | null;
   setSelectedWorkerId: (id: number | null) => void;
   isLoading: boolean;
@@ -27,7 +27,7 @@ export function WorkersProvider({ children }: { children: React.ReactNode }) {
     readStoredWorkerId()
   );
 
-  // App 啟動時優先套用預設成員；同一個 SPA session 內切頁則維持手動選擇。
+  // On app start, select the default member; keep a manual selection while navigating within the session.
   useEffect(() => {
     if (isLoading || userPrefsLoading) {
       return;

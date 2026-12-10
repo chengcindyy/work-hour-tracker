@@ -25,10 +25,10 @@ async function fetchServerVersion(): Promise<{ version: string }> {
 }
 
 /**
- * 檢查是否有應用程式更新可用。
- * 兩種偵測途徑：
- * 1. localStorage 比對：上次訪問的版本 vs 當前 __APP_VERSION__（偵測「重開 app 後」的更新）
- * 2. server 比對：當前 __APP_VERSION__ vs server version（偵測「app 開啟中」的即時更新）
+ * Detects whether a newer version of the app is available.
+ * Two detection paths:
+ * 1. localStorage: last-seen version vs. current __APP_VERSION__ (update found after reopening the app)
+ * 2. Server: current __APP_VERSION__ vs. server version (update deployed while the app is open)
  */
 export function useUpdateAvailable() {
   const [updatedFromStored, setUpdatedFromStored] = useState(() => {

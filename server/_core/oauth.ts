@@ -11,7 +11,7 @@ function getQueryParam(req: Request, key: string): string | undefined {
 }
 
 export function registerOAuthRoutes(app: Express) {
-  // 導向 Google OAuth 登入頁
+  // Redirect to the Google OAuth sign-in page
   app.get("/api/oauth/login", (req: Request, res: Response) => {
     if (!ENV.googleClientId || !ENV.googleClientSecret) {
       res.status(500).json({

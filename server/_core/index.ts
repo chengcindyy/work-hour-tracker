@@ -45,7 +45,7 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  // 版本檢查 API（供客戶端比對是否有更新，dev 時回傳 0）
+  // Version endpoint, so clients can detect new deploys (returns 0 in development)
   app.get("/api/version", (_req, res) => {
     if (process.env.NODE_ENV !== "production") {
       return res.json({ version: "0" });

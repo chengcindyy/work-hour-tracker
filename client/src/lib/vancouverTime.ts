@@ -1,6 +1,6 @@
 /**
- * @deprecated 請改用 `@/hooks/useAppTime` 或 `@/lib/appTime`。
- * 保留此檔以避免舊 import 中斷；預設仍為 America/Vancouver。
+ * @deprecated Use `@/hooks/useAppTime` or `@/lib/appTime` instead.
+ * Kept so older imports don't break; defaults to America/Vancouver.
  */
 import { DEFAULT_USER_TIME_ZONE } from "@shared/timeZones";
 import * as appTime from "./appTime";

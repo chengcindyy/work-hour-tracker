@@ -279,7 +279,7 @@ function DashboardLayoutContent({
           </div>
         )}
 
-        {/* 成員選擇列 */}
+        {/* Member selector */}
         <div className="flex items-center justify-between px-4 pt-4 pb-2 gap-3">
           <div className="flex flex-col">
             <span className="text-xs text-muted-foreground uppercase tracking-wide">

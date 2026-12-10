@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 執行 QStash reminder state migration。
- * 新增 notificationSettings.reminderJobId / reminderScheduleToken。
+ * Run the QStash reminder state migration.
+ * Adds notificationSettings.reminderJobId and reminderScheduleToken.
  */
 
 import "dotenv/config";

@@ -1,10 +1,10 @@
 /**
- * 單獨執行「shops 表新增 workerId」migration。
- * 為既有店家指派所屬成員：每個 user 的店家都掛到該 user 的第一個 worker。
+ * Run the shops.workerId migration on its own.
+ * Assigns existing shops to a member: each user's shops go to that user's first worker.
  *
- * 使用方式（在專案根目錄）：
+ * Usage (from the project root):
  *   DATABASE_URL="postgresql://..." node scripts/run-add-shops-worker-migration.mjs
- * 或先設定好 .env 的 DATABASE_URL 後：
+ * or, with DATABASE_URL set in .env:
  *   node scripts/run-add-shops-worker-migration.mjs
  */
 

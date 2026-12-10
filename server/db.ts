@@ -130,7 +130,7 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// ============ 成員／工作者相關查詢 ============
+// ============ Workers (members) ============
 
 export async function getUserWorkers(userId: number): Promise<Worker[]> {
   const db = await getDb();
@@ -233,7 +233,7 @@ export async function assertWorkerBelongsToUser(
   return result[0];
 }
 
-// ============ 店家相關查詢 ============
+// ============ Shops ============
 
 export async function getUserShops(userId: number, workerId: number): Promise<Shop[]> {
   const db = await getDb();
@@ -268,7 +268,7 @@ export async function getShopById(
   return result.length > 0 ? result[0] : undefined;
 }
 
-/** 僅依 userId 查詢店家（用於工時統計等顯示店名，不區分成員） */
+/** Shops for a user across all members (e.g. to show shop names in stats) */
 export async function getShopByIdForUser(shopId: number, userId: number): Promise<Shop | undefined> {
   const db = await getDb();
   if (!db) return undefined;
@@ -402,7 +402,7 @@ export async function deleteShop(
     );
 }
 
-// ============ 服務類型相關查詢 ============
+// ============ Service types ============
 
 export async function getShopServiceTypes(
   shopId: number,
@@ -485,7 +485,7 @@ export async function deleteServiceType(serviceTypeId: number): Promise<void> {
   await db.delete(serviceTypes).where(eq(serviceTypes.id, serviceTypeId));
 }
 
-// ============ 工時紀錄相關查詢 ============
+// ============ Work records ============
 
 export type WorkRecordWithLineItems = WorkRecord & {
   lineItems?: { serviceTypeId: number; hours: number; hourlyPay: number; serviceTypeName?: string }[];
@@ -813,7 +813,7 @@ export async function deleteWorkRecord(recordId: number, userId: number): Promis
     .where(and(eq(workRecords.id, recordId), eq(workRecords.userId, userId)));
 }
 
-// ============ 統計相關查詢 ============
+// ============ Stats ============
 
 export type StatsResult = {
   totalHours: number;
@@ -1146,7 +1146,7 @@ export async function getStatsForDateRange(
   return aggregateWorkRecordsToStats(userId, records, shopIds);
 }
 
-// ============ 推播通知設定相關查詢 ============
+// ============ Notification settings ============
 
 export async function getNotificationSettings(userId: number): Promise<NotificationSetting | undefined> {
   const db = await getDb();
@@ -1438,7 +1438,7 @@ export async function deletePushSubscriptionByEndpoint(
     );
 }
 
-/** 取得當前應發送提醒的使用者（依各使用者偏好時區判斷） */
+/** Users due for a reminder right now, based on each user's time zone */
 export async function getUsersDueForReminderNow(): Promise<number[]> {
   const db = await getDb();
   if (!db) return [];
@@ -1473,7 +1473,7 @@ export async function getUsersDueForReminderNow(): Promise<number[]> {
   return userIds;
 }
 
-/** @deprecated 使用 getUsersDueForReminderNow */
+/** @deprecated Use getUsersDueForReminderNow */
 export async function getUsersToNotifyForReminder(
   currentHour: number,
   currentMinute: number,

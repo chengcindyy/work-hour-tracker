@@ -1,4 +1,4 @@
-/** 帳號偏好：IANA 時區（業務日曆與推播排程） */
+/** Account preference: IANA time zone (business calendar and reminder scheduling) */
 
 export const SUPPORTED_USER_TIME_ZONES = [
   "America/Vancouver",
@@ -65,7 +65,7 @@ export function parseUserTimeZone(raw: string): UserTimeZone {
   return isSupportedUserTimeZone(raw) ? raw : DEFAULT_USER_TIME_ZONE;
 }
 
-/** 顯示用 UTC 偏移，例如 (UTC+8)、(UTC-3:30) */
+/** UTC offset label, e.g. (UTC+8), (UTC-3:30) */
 export function formatUtcOffsetLabel(
   timeZone: string,
   at: Date = new Date()
@@ -82,7 +82,7 @@ export function formatUtcOffsetLabel(
   return `(${normalized})`;
 }
 
-/** 業務日「今天」的 yyyy-MM-dd */
+/** Today's business date as yyyy-MM-dd */
 export function getTodayYmdInTimeZone(timeZone: string): string {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -97,7 +97,7 @@ export function getTodayYmdInTimeZone(timeZone: string): string {
   return `${year}-${month}-${day}`;
 }
 
-/** i18n 城市名稱 key：Asia/Taipei → Asia_Taipei */
+/** i18n key for a city name: Asia/Taipei → Asia_Taipei */
 export function timeZoneCityI18nKey(iana: UserTimeZone): string {
   return iana.replace(/\//g, "_");
 }

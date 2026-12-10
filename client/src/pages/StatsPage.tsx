@@ -57,7 +57,7 @@ export default function StatsPage() {
   const { t, i18n } = useTranslation();
   const { formatMoney: formatCurrency } = useAppPreferences();
 
-  // 切換成員時重置店家篩選與結算區間
+  // Reset shop filter and settlement period when the member changes
   useEffect(() => {
     setSelectedShopIds([]);
     setSelectedPeriod(null);
@@ -128,7 +128,7 @@ export default function StatsPage() {
     return value.toFixed(2);
   };
 
-  // 準備圖表數據
+  // Prepare chart data
   const chartData = stats
     ? Object.entries(stats.byShop).map(([shopId, data]) => ({
         name: data.shopName,
@@ -138,11 +138,11 @@ export default function StatsPage() {
     : [];
 
   const COLORS = [
-    "oklch(0.35 0.08 148)",   /* 橄欖綠 */
-    "oklch(0.60 0.1 148)",    /* 淺綠 */
-    "oklch(0.62 0.1 25)",     /* 珊瑚紅 */
-    "oklch(0.72 0.08 65)",    /* 暖金 */
-    "oklch(0.55 0.07 50)",    /* 棕褐 */
+    "oklch(0.35 0.08 148)",   /* olive */
+    "oklch(0.60 0.1 148)",    /* light green */
+    "oklch(0.62 0.1 25)",     /* coral */
+    "oklch(0.72 0.08 65)",    /* warm gold */
+    "oklch(0.55 0.07 50)",    /* tan */
   ];
 
   const handleExportCSV = () => {
@@ -215,7 +215,7 @@ export default function StatsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 標題 */}
+      {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-foreground">{t("stats.title")}</h1>
         <Button
@@ -228,7 +228,7 @@ export default function StatsPage() {
         </Button>
       </div>
 
-      {/* 檢視模式切換 */}
+      {/* View mode tabs */}
       <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "monthly" | "settlement" | "dateRange")}>
         <TabsList>
           <TabsTrigger value="monthly">{t("stats.tabMonthly")}</TabsTrigger>
@@ -237,7 +237,7 @@ export default function StatsPage() {
         </TabsList>
       </Tabs>
 
-      {/* 時間選擇 */}
+      {/* Period selection */}
       <Card className="p-4">
         <div className="flex gap-4 items-end flex-wrap">
           {viewMode !== "dateRange" && (
@@ -440,7 +440,7 @@ export default function StatsPage() {
         )}
       </Card>
 
-      {/* 統計卡片 */}
+      {/* Summary cards */}
       {stats && (
         <>
           <div className="grid-auto-fit">
@@ -504,10 +504,10 @@ export default function StatsPage() {
             </div>
           </div>
 
-          {/* 圖表 */}
+          {/* Charts */}
           {chartData.length > 0 && (
             <>
-              {/* 收入柱狀圖 */}
+              {/* Earnings bar chart */}
               <Card className="p-6">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                   {t("stats.chartEarningsByShop")}
@@ -530,7 +530,7 @@ export default function StatsPage() {
                 </ResponsiveContainer>
               </Card>
 
-              {/* 工時圓餅圖 */}
+              {/* Hours pie chart */}
               <Card className="p-6">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                   {t("stats.chartHoursByShop")}
@@ -559,7 +559,7 @@ export default function StatsPage() {
                 </ResponsiveContainer>
               </Card>
 
-              {/* 詳細統計表 */}
+              {/* Detailed breakdown */}
               <Card className="p-6">
                 <h2 className="text-xl font-semibold text-foreground mb-4">
                   {t("stats.detailByShop")}

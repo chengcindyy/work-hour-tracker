@@ -1,10 +1,10 @@
 /**
- * 執行「工時紀錄多項目」migration。
- * 1. 建立 workRecordLineItems 表
- * 2. 將 workRecords.serviceTypeId 改為可選
- * 3. 將既有時薪制紀錄遷移為 line items
+ * Run the work-record line items migration.
+ * 1. Create the workRecordLineItems table
+ * 2. Make workRecords.serviceTypeId nullable
+ * 3. Move existing hourly records into line items
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-add-line-items-migration.mjs
  */
 
@@ -30,7 +30,7 @@ const statements = [
   `ALTER TABLE "workRecordLineItems" DROP CONSTRAINT IF EXISTS "workRecordLineItems_serviceTypeId_serviceTypes_id_fk"`,
   `ALTER TABLE "workRecordLineItems" ADD CONSTRAINT "workRecordLineItems_serviceTypeId_serviceTypes_id_fk" FOREIGN KEY ("serviceTypeId") REFERENCES "public"."serviceTypes"("id") ON DELETE no action ON UPDATE no action`,
   `ALTER TABLE "workRecords" ALTER COLUMN "serviceTypeId" DROP NOT NULL`,
-  // 資料遷移：既有時薪制紀錄（serviceTypeId、hours、hourlyPay 有值且非抽成制）建立對應 line item
+  // Data migration: create a line item for each existing hourly record (has serviceTypeId, hours, hourlyPay and isn't commission)
   `INSERT INTO "workRecordLineItems" ("workRecordId", "serviceTypeId", "hours", "hourlyPay", "createdAt", "updatedAt")
    SELECT wr.id, wr."serviceTypeId", wr.hours, wr."hourlyPay", wr."createdAt", wr."updatedAt"
    FROM "workRecords" wr

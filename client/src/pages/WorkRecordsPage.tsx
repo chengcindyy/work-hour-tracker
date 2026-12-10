@@ -126,7 +126,7 @@ export default function WorkRecordsPage() {
           shopId: parseInt(selectedShopId),
           workerId: selectedWorkerId,
         }
-      : // skipToken 由 tRPC 型別推導提供，用於條件式查詢
+      : // skipToken disables the query until its inputs are ready
         (undefined as any),
     {
       enabled: !!selectedShopId && selectedWorkerId != null,
@@ -350,7 +350,7 @@ export default function WorkRecordsPage() {
 
   const filterContent = (
     <div className="space-y-3 min-w-0">
-      {/* 第一行：店家 + 日期範圍（桌面版並排） */}
+      {/* Row 1: shop + date range (side by side on desktop) */}
       <div className="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-3 md:items-end">
         <div className="form-group min-w-0 gap-1.5">
           <label className="form-label text-xs">{t("records.shopFilter")}</label>
@@ -410,7 +410,7 @@ export default function WorkRecordsPage() {
           </Popover>
         </div>
       </div>
-      {/* 第二行：快速按鈕 + 記錄數 */}
+      {/* Row 2: quick ranges + record count */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           <Button variant="outline" size="sm" onClick={setDateRangeThisYear} className="h-8 text-xs px-2.5">
@@ -445,7 +445,7 @@ export default function WorkRecordsPage() {
 
   return (
     <div className="space-y-4 md:space-y-6 max-w-2xl">
-      {/* 標題和按鈕 */}
+      {/* Header and actions */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">
           {t("records.title")}
@@ -461,7 +461,7 @@ export default function WorkRecordsPage() {
         </Button>
       </div>
 
-      {/* 篩選區：預設收合，清單優先 */}
+      {/* Filters: collapsed by default so the list comes first */}
       <Collapsible defaultOpen={false} className="group">
         <Card className="p-3">
           <CollapsibleTrigger asChild>
@@ -483,7 +483,7 @@ export default function WorkRecordsPage() {
         </Card>
       </Collapsible>
 
-      {/* 工時紀錄列表 */}
+      {/* Work record list */}
       {isLoading ? (
         <div className="flex justify-center py-12">
           <div className="loading-spinner" />
@@ -520,10 +520,10 @@ export default function WorkRecordsPage() {
             const hasTips = cash > 0 || cardTips > 0;
             return (
               <Card key={record.id} className="p-4">
-                {/* 手機版：垂直堆疊；桌面版：橫向排列 */}
+                {/* Stacked on mobile, in a row on desktop */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1 space-y-1">
-                    {/* 店家 + 金額：手機上並排，金額突出 */}
+                    {/* Shop + amount side by side on mobile, amount emphasized */}
                     <div className="flex items-baseline justify-between gap-2">
                       <div className="font-semibold text-foreground truncate">
                         {shop?.name}
@@ -604,7 +604,7 @@ export default function WorkRecordsPage() {
         </Card>
       )}
 
-      {/* 新增/編輯對話框 */}
+      {/* Add / edit dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>

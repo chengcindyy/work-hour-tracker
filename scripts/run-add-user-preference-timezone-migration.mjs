@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 執行 userPreferences.timeZone migration。
+ * Run the userPreferences.timeZone migration.
  */
 
 import "dotenv/config";

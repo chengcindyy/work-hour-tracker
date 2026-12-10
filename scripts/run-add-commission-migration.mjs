@@ -1,10 +1,10 @@
 /**
- * 執行「抽成制計薪」migration。
- * 新增 shops.payType、shops.shopCommissionRate、
+ * Run the commission-pay migration.
+ * Adds shops.payType, shops.shopCommissionRate,
  * workRecords.serviceAmount、workRecords.shopCommissionAmount，
- * 並將 hours、hourlyPay 改為可選。
+ * and makes hours and hourlyPay nullable.
  *
- * 使用方式：
+ * Usage:
  *   node scripts/run-add-commission-migration.mjs
  */
 
