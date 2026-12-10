@@ -5,17 +5,18 @@
 
 import {
   addDays,
+  differenceInCalendarDays,
   isWithinInterval,
   format,
   lastDayOfMonth,
 } from "date-fns";
+import { zhTW } from "date-fns/locale";
 
 /** 解析 YYYY-MM-DD 為本地日期，避免 parseISO 的 UTC 時區偏移 */
 function parseDateOnly(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
-import { zhTW } from "date-fns/locale";
 
 export type SettlementType = "fixed_dates" | "month_end" | "cycle" | null;
 
@@ -54,7 +55,8 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
 
   const periods: SettlementPeriod[] = [];
 
-  for (let month = 1; month <= 12; month++) {
+  // 多算到次年 1 月（month 13），才能包含「12 月最後結算日 +1 ～ 次年 1 月第一個結算日」的跨年區間
+  for (let month = 1; month <= 13; month++) {
     for (let i = 0; i < dates.length; i++) {
       const currDay = dates[i];
       const prevDay = dates[(i - 1 + dates.length) % dates.length];
@@ -80,7 +82,7 @@ function getFixedDatesPeriods(dates: number[], year: number): SettlementPeriod[]
       }
 
       // 跨月區間：若 endDate 因 cap 變成上月，則略過（不應發生，因已用 effectiveEndDay）
-      if (i === 0 && endDate.getMonth() !== month - 1) continue;
+      if (i === 0 && endDate.getMonth() !== (month - 1) % 12) continue;
 
       periods.push({
         startDate,
@@ -131,22 +133,11 @@ function getCyclePeriods(
   const yearEnd = new Date(year, 11, 31);
 
   const periods: SettlementPeriod[] = [];
-  let currentStart = new Date(anchorDate);
 
-  // 若 anchor 在目標年之後，無法產生區間
-  if (currentStart > yearEnd) return [];
-
-  // 往回找到第一個在目標年之前或等於的區間起點
-  while (currentStart > yearStart) {
-    currentStart = addDays(currentStart, -cycleDays);
-  }
-
-  // 若 currentStart 在 yearStart 之前，調整到 yearStart 所在的區間起點
-  if (currentStart < yearStart) {
-    const diff = Math.ceil((yearStart.getTime() - currentStart.getTime()) / (cycleDays * 24 * 60 * 60 * 1000));
-    currentStart = addDays(currentStart, diff * cycleDays);
-    if (currentStart > yearEnd) return [];
-  }
+  // 週期從 anchor 往前、往後無限延伸：找出包含 1/1 的那個區間起點（可能在前一年）。
+  // 用日曆天數計算，避免夏令時間造成的毫秒差。
+  const offsetDays = differenceInCalendarDays(yearStart, anchorDate);
+  let currentStart = addDays(anchorDate, Math.floor(offsetDays / cycleDays) * cycleDays);
 
   // 從 currentStart 開始產生區間，直到超過 yearEnd
   while (currentStart <= yearEnd) {
