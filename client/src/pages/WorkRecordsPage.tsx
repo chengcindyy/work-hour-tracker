@@ -47,6 +47,10 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
+import {
+  calculateCommissionPay,
+  getOriginalHourlyPay,
+} from "@shared/recordPay";
 
 export default function WorkRecordsPage() {
   const appTime = useAppTime();
@@ -156,6 +160,22 @@ export default function WorkRecordsPage() {
     ? shops?.find(s => s.id === parseInt(selectedShopId))
     : null;
   const isCommissionShop = (selectedShop as any)?.payType === "commission";
+
+  // When editing, services already on the record keep their original rate
+  const hourlyPayFor = (st: { id: number; hourlyPay: unknown }) =>
+    getOriginalHourlyPay(editingRecord, st.id) ??
+    parseFloat(st.hourlyPay as any);
+  const commissionPreview =
+    isCommissionShop && selectedShop
+      ? calculateCommissionPay({
+          record: editingRecord,
+          shopId: selectedShop.id,
+          serviceAmount: parseFloat(formData.serviceAmount) || 0,
+          currentRate: parseFloat(
+            ((selectedShop as any).shopCommissionRate as string) || "0"
+          ),
+        })
+      : null;
 
   const setDateRangeThisYear = () => {
     const y = appTime.getCalendarPartsInZone().year;
@@ -833,8 +853,7 @@ export default function WorkRecordsPage() {
                         <SelectContent>
                           {serviceTypes?.map(st => (
                             <SelectItem key={st.id} value={st.id.toString()}>
-                              {st.name} -{" "}
-                              {formatCurrency(parseFloat(st.hourlyPay as any))}
+                              {st.name} - {formatCurrency(hourlyPayFor(st))}
                               {t("records.perHour")}
                             </SelectItem>
                           ))}
@@ -900,8 +919,7 @@ export default function WorkRecordsPage() {
                           );
                           return (
                             sum +
-                            parseFloat(li.hours) *
-                              (st ? parseFloat(st.hourlyPay as any) : 0)
+                            parseFloat(li.hours) * (st ? hourlyPayFor(st) : 0)
                           );
                         }, 0) +
                           (parseFloat(formData.cashTips) || 0) +
@@ -948,27 +966,18 @@ export default function WorkRecordsPage() {
                     />
                     {formData.serviceAmount &&
                       parseFloat(formData.serviceAmount) > 0 &&
-                      selectedShop && (
+                      commissionPreview && (
                         <p className="text-xs text-muted-foreground mt-1">
                           {t("records.incomeLabel")}：
                           {formatCurrency(
-                            parseFloat(formData.serviceAmount) *
-                              (1 -
-                                parseFloat(
-                                  ((selectedShop as any)
-                                    .shopCommissionRate as string) || "0"
-                                )) +
+                            commissionPreview.earningsBeforeTips +
                               (parseFloat(formData.cashTips) || 0) +
                               (parseFloat(formData.cardTips) || 0)
                           )}
                           {" · "}
                           {t("records.commissionLabel")}：
                           {formatCurrency(
-                            parseFloat(formData.serviceAmount) *
-                              parseFloat(
-                                ((selectedShop as any)
-                                  .shopCommissionRate as string) || "0"
-                              )
+                            commissionPreview.shopCommissionAmount
                           )}
                         </p>
                       )}
