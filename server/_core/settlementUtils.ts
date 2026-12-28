@@ -10,7 +10,6 @@ import {
   format,
   lastDayOfMonth,
 } from "date-fns";
-import { zhTW } from "date-fns/locale";
 
 /** Parse YYYY-MM-DD as a local date (parseISO would shift it via UTC) */
 function parseDateOnly(dateStr: string): Date {
@@ -44,6 +43,13 @@ function parseSettlementDates(settlementDates: string | null): number[] {
   } catch {
     return [];
   }
+}
+
+/** "yyyy/M/d - M/d", repeating the year only when the period ends in the next one */
+function formatPeriodLabel(startDate: Date, endDate: Date): string {
+  const endPattern =
+    startDate.getFullYear() === endDate.getFullYear() ? "M/d" : "yyyy/M/d";
+  return `${format(startDate, "yyyy/M/d")} - ${format(endDate, endPattern)}`;
 }
 
 /**
@@ -102,7 +108,7 @@ function getFixedDatesPeriods(
       periods.push({
         startDate,
         endDate,
-        label: `${format(startDate, "M/d", { locale: zhTW })} - ${format(endDate, "M/d", { locale: zhTW })}`,
+        label: formatPeriodLabel(startDate, endDate),
       });
     }
   }
@@ -128,7 +134,7 @@ function getMonthEndPeriods(year: number): SettlementPeriod[] {
     periods.push({
       startDate,
       endDate,
-      label: `${format(startDate, "yyyy/M/d", { locale: zhTW })} - ${format(endDate, "M/d", { locale: zhTW })}`,
+      label: formatPeriodLabel(startDate, endDate),
     });
   }
 
@@ -138,6 +144,8 @@ function getMonthEndPeriods(year: number): SettlementPeriod[] {
 /**
  * Periods for cycle settlement:
  * one period every cycleDays days, counted from anchorDate.
+ * Includes every period that overlaps the year. Periods are never cut at the
+ * year boundary, so one that spans New Year is listed in full in both years.
  */
 function getCyclePeriods(
   anchorDateStr: string,
@@ -161,26 +169,17 @@ function getCyclePeriods(
     Math.floor(offsetDays / cycleDays) * cycleDays
   );
 
-  // Generate periods from currentStart until past yearEnd
   while (currentStart <= yearEnd) {
     const currentEnd = addDays(currentStart, cycleDays - 1);
-
-    // Clip each period to the target year
-    const periodStart = currentStart < yearStart ? yearStart : currentStart;
-    const periodEnd = currentEnd > yearEnd ? yearEnd : currentEnd;
-
-    if (periodStart <= periodEnd) {
-      periods.push({
-        startDate: new Date(periodStart),
-        endDate: new Date(periodEnd),
-        label: `${format(periodStart, "M/d", { locale: zhTW })} - ${format(periodEnd, "M/d", { locale: zhTW })}`,
-      });
-    }
-
+    periods.push({
+      startDate: currentStart,
+      endDate: currentEnd,
+      label: formatPeriodLabel(currentStart, currentEnd),
+    });
     currentStart = addDays(currentStart, cycleDays);
   }
 
-  return periods.sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
+  return periods;
 }
 
 /**

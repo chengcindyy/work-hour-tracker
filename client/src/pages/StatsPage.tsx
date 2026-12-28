@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useWorkerSelection } from "@/_core/hooks/useWorkers";
 import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
@@ -242,7 +243,10 @@ export default function StatsPage() {
   };
 
   const years = Array.from({ length: 5 }, (_, i) => zoneNow.year - i);
+  // Settlement periods can be checked ahead of time, so offer next year too
+  if (viewMode === "settlement") years.unshift(zoneNow.year + 1);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
+  const todayYmd = appTime.todayYmd();
 
   return (
     <div className="space-y-6">
@@ -264,9 +268,14 @@ export default function StatsPage() {
       {/* View mode tabs */}
       <Tabs
         value={viewMode}
-        onValueChange={v =>
-          setViewMode(v as "monthly" | "settlement" | "dateRange")
-        }
+        onValueChange={v => {
+          setViewMode(v as "monthly" | "settlement" | "dateRange");
+          // Next year is only offered for settlement periods
+          if (v !== "settlement" && parseInt(selectedYear) > zoneNow.year) {
+            setSelectedYear(zoneNow.year.toString());
+            setSelectedPeriod(null);
+          }
+        }}
       >
         <TabsList>
           <TabsTrigger value="monthly">{t("stats.tabMonthly")}</TabsTrigger>
@@ -283,7 +292,13 @@ export default function StatsPage() {
           {viewMode !== "dateRange" && (
             <div className="form-group">
               <label className="form-label">{t("stats.year")}</label>
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <Select
+                value={selectedYear}
+                onValueChange={v => {
+                  setSelectedYear(v);
+                  setSelectedPeriod(null);
+                }}
+              >
                 <SelectTrigger className="w-32">
                   <SelectValue />
                 </SelectTrigger>
@@ -460,7 +475,7 @@ export default function StatsPage() {
                 }}
                 disabled={selectedShopIds.length === 0}
               >
-                <SelectTrigger className="w-56">
+                <SelectTrigger className="w-64">
                   <SelectValue
                     placeholder={
                       selectedShopIds.length === 0
@@ -477,14 +492,25 @@ export default function StatsPage() {
                     left: 10,
                   }}
                 >
-                  {settlementPeriods?.map(p => (
-                    <SelectItem
-                      key={`${p.startDate}_${p.endDate}`}
-                      value={`${p.startDate}_${p.endDate}`}
-                    >
-                      {p.label}
-                    </SelectItem>
-                  ))}
+                  {settlementPeriods?.map(p => {
+                    const isCurrent =
+                      p.startDate <= todayYmd && todayYmd <= p.endDate;
+                    return (
+                      <SelectItem
+                        key={`${p.startDate}_${p.endDate}`}
+                        value={`${p.startDate}_${p.endDate}`}
+                      >
+                        {isCurrent ? (
+                          <span className="flex items-center gap-2 font-semibold">
+                            {p.label}
+                            <Badge>{t("stats.currentPeriod")}</Badge>
+                          </span>
+                        ) : (
+                          p.label
+                        )}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>

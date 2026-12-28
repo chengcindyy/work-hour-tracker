@@ -416,6 +416,7 @@
     "clearSelection": "清除選擇",
     "settlementPeriod": "結算區間",
     "pickShopFirst": "請先選擇店家",
+    "currentPeriod": "本期",
     "pickPeriod": "選擇結算區間",
     "hintNoSettlement": "尚無店家設定結算日，請至店家管理設定結算方式。",
     "hintPickShop": "請選擇至少一家店家以查看結算區間。",

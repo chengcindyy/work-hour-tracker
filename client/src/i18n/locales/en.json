@@ -416,6 +416,7 @@
     "clearSelection": "Clear selection",
     "settlementPeriod": "Settlement period",
     "pickShopFirst": "Select a shop first",
+    "currentPeriod": "Current",
     "pickPeriod": "Select a period",
     "hintNoSettlement": "No shops have settlement rules yet. Set them under Shops.",
     "hintPickShop": "Select at least one shop to view settlement periods.",
