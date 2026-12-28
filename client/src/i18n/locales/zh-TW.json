@@ -324,6 +324,13 @@
     "toastServiceDeleted": "服務類型已刪除",
     "toastServiceDeactivated": "已有工時紀錄使用，服務類型已改為停用",
     "toastServiceRestored": "服務類型已恢復",
+    "btnDeactivateShop": "停用",
+    "btnRestoreShop": "恢復",
+    "toastShopDeactivated": "店家已停用，舊紀錄不受影響",
+    "deactivateInsteadConfirm": "這家店已有工時紀錄，不能刪除。要改為停用嗎？停用後新增工時時不會出現，舊紀錄不受影響。",
+    "toastShopHasRecords": "這家店已有工時紀錄，不能刪除，會保留在「已停用」",
+    "toastShopRestored": "店家已恢復",
+    "inactiveShopsHint": "新增工時時不會出現，舊紀錄和統計不受影響。",
     "inactiveListLabel": "已停用",
     "btnRestoreService": "恢復",
     "perHourShort": "/小時"
@@ -391,7 +398,7 @@
     "cardTips": "刷卡小費",
     "notes": "備註",
     "notesPlaceholder": "例如：特殊情況、額外說明",
-    "noShopsHint": "尚未建立任何店家，請先到設定中的「店家管理」新增店家後，再登記工時。",
+    "noShopsHint": "目前沒有可用的店家，請先到設定中的「店家管理」新增或恢復店家，再登記工時。",
     "goToShopSettings": "前往設定 — 店家管理"
   },
   "stats": {

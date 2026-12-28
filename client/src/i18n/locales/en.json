@@ -324,6 +324,13 @@
     "toastServiceDeleted": "Service type deleted.",
     "toastServiceDeactivated": "Work records use this service type, so it was deactivated.",
     "toastServiceRestored": "Service type restored.",
+    "btnDeactivateShop": "Deactivate",
+    "btnRestoreShop": "Restore",
+    "toastShopDeactivated": "Shop deactivated. Its records won't change.",
+    "deactivateInsteadConfirm": "This shop has work records, so it can't be deleted. Deactivate it instead? It won't be offered when logging hours, and its records won't change.",
+    "toastShopHasRecords": "This shop has work records, so it can't be deleted. It stays deactivated.",
+    "toastShopRestored": "Shop restored.",
+    "inactiveShopsHint": "Not offered when logging hours. Existing records and stats don't change.",
     "inactiveListLabel": "Deactivated",
     "btnRestoreService": "Restore",
     "perHourShort": "/hr"
@@ -391,7 +398,7 @@
     "cardTips": "Card tips",
     "notes": "Notes",
     "notesPlaceholder": "e.g. notes or context",
-    "noShopsHint": "You have no shops yet. Add a shop under Settings → Shop management before logging hours.",
+    "noShopsHint": "No shops available. Add or restore a shop under Settings → Shop management before logging hours.",
     "goToShopSettings": "Open Settings — Shop management"
   },
   "stats": {

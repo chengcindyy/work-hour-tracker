@@ -1,4 +1,4 @@
-import { eq, and, gte, lte, desc, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, desc, inArray, notExists } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import {
@@ -408,23 +408,36 @@ export async function updateShop(
   return result[0];
 }
 
+/**
+ * Delete a shop unless it has work records, which would lose their shop name.
+ * Returns whether it was deleted.
+ */
 export async function deleteShop(
   shopId: number,
   userId: number,
   workerId: number
-): Promise<void> {
+): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  await db
+  const deleted = await db
     .delete(shops)
     .where(
       and(
         eq(shops.id, shopId),
         eq(shops.userId, userId),
-        eq(shops.workerId, workerId)
+        eq(shops.workerId, workerId),
+        notExists(
+          db
+            .select({ id: workRecords.id })
+            .from(workRecords)
+            .where(eq(workRecords.shopId, shopId))
+        )
       )
-    );
+    )
+    .returning({ id: shops.id });
+
+  return deleted.length > 0;
 }
 
 // ============ Service types ============

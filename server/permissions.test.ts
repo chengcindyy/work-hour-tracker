@@ -70,6 +70,31 @@ describe("service type ownership", () => {
   });
 });
 
+describe("deleting shops", () => {
+  const input = { shopId: OWN_SHOP, workerId: WORKER_ID };
+
+  it("deletes shops without work records", async () => {
+    vi.mocked(db.getShopById).mockResolvedValue({ id: OWN_SHOP } as any);
+    vi.mocked(db.deleteShop).mockResolvedValue(true);
+    expect(await caller().shops.delete(input)).toEqual({ success: true });
+    expect(db.deleteShop).toHaveBeenCalledWith(OWN_SHOP, USER_ID, WORKER_ID);
+  });
+
+  it("refuses to delete shops with work records", async () => {
+    vi.mocked(db.getShopById).mockResolvedValue({ id: OWN_SHOP } as any);
+    vi.mocked(db.deleteShop).mockResolvedValue(false);
+    await expect(caller().shops.delete(input)).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  });
+
+  it("does not touch another user's shop", async () => {
+    vi.mocked(db.getShopById).mockResolvedValue(undefined);
+    await expect(caller().shops.delete(input)).rejects.toMatchObject(notFound);
+    expect(db.deleteShop).not.toHaveBeenCalled();
+  });
+});
+
 describe("creating work records", () => {
   const base = {
     workerId: WORKER_ID,

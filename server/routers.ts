@@ -360,7 +360,17 @@ export const appRouter = router({
           throw new TRPCError({ code: "NOT_FOUND", message: "Shop not found" });
         }
 
-        await deleteShop(input.shopId, ctx.user.id, input.workerId);
+        const deleted = await deleteShop(
+          input.shopId,
+          ctx.user.id,
+          input.workerId
+        );
+        if (!deleted) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Shops with work records can only be deactivated",
+          });
+        }
         return { success: true };
       }),
   }),

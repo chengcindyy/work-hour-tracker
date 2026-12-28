@@ -90,6 +90,8 @@ export default function StatsPage() {
   const shopsWithSettlement = shops?.filter((s: any) => s.settlementType) ?? [];
   const shopListForFilter =
     viewMode === "settlement" ? shopsWithSettlement : (shops ?? []);
+  const activeShopsForFilter = shopListForFilter.filter(s => s.isActive);
+  const inactiveShopsForFilter = shopListForFilter.filter(s => !s.isActive);
 
   const { data: monthlyStats } = trpc.stats.monthlyStats.useQuery(
     {
@@ -256,6 +258,24 @@ export default function StatsPage() {
   // Settlement periods can be checked ahead of time, so offer next year too
   if (viewMode === "settlement") years.unshift(zoneNow.year + 1);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
+
+  const renderShopOption = (shop: { id: number; name: string }) => (
+    <label
+      key={shop.id}
+      className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 hover:bg-accent"
+    >
+      <Checkbox
+        checked={selectedShopIds.includes(shop.id)}
+        onCheckedChange={checked => {
+          setPickedPeriod(null);
+          setSelectedShopIds(prev =>
+            checked ? [...prev, shop.id] : prev.filter(id => id !== shop.id)
+          );
+        }}
+      />
+      <span className="text-sm truncate">{shop.name}</span>
+    </label>
+  );
 
   return (
     <div className="space-y-6">
@@ -428,25 +448,15 @@ export default function StatsPage() {
               </PopoverTrigger>
               <PopoverContent className="w-48 p-2" align="start">
                 <div className="max-h-60 overflow-y-auto space-y-2">
-                  {shopListForFilter.map((shop: any) => (
-                    <label
-                      key={shop.id}
-                      className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 hover:bg-accent"
-                    >
-                      <Checkbox
-                        checked={selectedShopIds.includes(shop.id)}
-                        onCheckedChange={checked => {
-                          setPickedPeriod(null);
-                          setSelectedShopIds(prev =>
-                            checked
-                              ? [...prev, shop.id]
-                              : prev.filter(id => id !== shop.id)
-                          );
-                        }}
-                      />
-                      <span className="text-sm truncate">{shop.name}</span>
-                    </label>
-                  ))}
+                  {activeShopsForFilter.map(renderShopOption)}
+                  {inactiveShopsForFilter.length > 0 && (
+                    <>
+                      <div className="px-2 pt-1 text-xs text-muted-foreground">
+                        {t("shops.inactiveListLabel")}
+                      </div>
+                      {inactiveShopsForFilter.map(renderShopOption)}
+                    </>
+                  )}
                 </div>
                 {selectedShopIds.length > 0 && (
                   <Button
