@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from "date-fns";
 import { describe, expect, it } from "vitest";
 import {
   findSettlementPeriodForDate,
@@ -91,9 +92,9 @@ describe("getSettlementPeriods", () => {
     });
 
     it("includes the period that starts in late December and ends next January", () => {
-      expect(ranges(getSettlementPeriods(shop, 2026))).toContain(
-        "2026-12-24..2027-01-08"
-      );
+      const last = getSettlementPeriods(shop, 2026).at(-1)!;
+      expect(ranges([last])[0]).toBe("2026-12-24..2027-01-08");
+      expect(last.label).toBe("2026/12/24 - 2027/1/8");
     });
 
     it("caps settlement day 31 to the last day of shorter months", () => {
@@ -139,15 +140,31 @@ describe("getSettlementPeriods", () => {
       expect(r).toContain("2026-01-19..2026-02-01");
     });
 
-    it("includes the period that started last year, clipped to Jan 1", () => {
-      expect(ranges(getSettlementPeriods(shop, 2026))[0]).toBe(
-        "2026-01-01..2026-01-04"
-      );
+    it("lists a period that spans New Year in full in both years", () => {
+      const endOf2026 = getSettlementPeriods(shop, 2026).at(-1)!;
+      const startOf2027 = getSettlementPeriods(shop, 2027)[0];
+      expect(ranges([endOf2026, startOf2027])).toEqual([
+        "2026-12-21..2027-01-03",
+        "2026-12-21..2027-01-03",
+      ]);
+      expect(endOf2026.label).toBe("2026/12/21 - 2027/1/3");
+    });
+
+    it("keeps every period at the full cycle length", () => {
+      for (const year of [2025, 2026, 2027]) {
+        for (const p of getSettlementPeriods(shop, year)) {
+          expect(differenceInCalendarDays(p.endDate, p.startDate)).toBe(13);
+        }
+      }
+    });
+
+    it("shows the year once in labels within one year", () => {
+      expect(getSettlementPeriods(shop, 2026)[1].label).toBe("2026/1/5 - 1/18");
     });
 
     it("works for years before the anchor date", () => {
       const r = ranges(getSettlementPeriods(shop, 2025));
-      expect(r.at(-1)).toBe("2025-12-22..2025-12-31");
+      expect(r.at(-1)).toBe("2025-12-22..2026-01-04");
     });
 
     it("returns nothing for an invalid anchor date", () => {
