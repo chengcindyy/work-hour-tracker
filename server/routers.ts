@@ -468,8 +468,8 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         await requireOwnServiceType(input.serviceTypeId, ctx.user.id);
 
-        await deleteServiceType(input.serviceTypeId);
-        return { success: true };
+        const result = await deleteServiceType(input.serviceTypeId);
+        return { success: true, result };
       }),
   }),
 

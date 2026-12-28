@@ -536,11 +536,37 @@ export async function updateServiceType(
   return result[0];
 }
 
-export async function deleteServiceType(serviceTypeId: number): Promise<void> {
+/**
+ * Remove a service type. If work records use it, deactivate it instead, so
+ * those records keep its name.
+ */
+export async function deleteServiceType(
+  serviceTypeId: number
+): Promise<"deleted" | "deactivated"> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
+  const [lineItem] = await db
+    .select({ id: workRecordLineItems.id })
+    .from(workRecordLineItems)
+    .where(eq(workRecordLineItems.serviceTypeId, serviceTypeId))
+    .limit(1);
+  const [record] = await db
+    .select({ id: workRecords.id })
+    .from(workRecords)
+    .where(eq(workRecords.serviceTypeId, serviceTypeId))
+    .limit(1);
+
+  if (lineItem || record) {
+    await db
+      .update(serviceTypes)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(serviceTypes.id, serviceTypeId));
+    return "deactivated";
+  }
+
   await db.delete(serviceTypes).where(eq(serviceTypes.id, serviceTypeId));
+  return "deleted";
 }
 
 // ============ Work records ============

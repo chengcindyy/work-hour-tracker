@@ -319,6 +319,13 @@
     "btnUpdateService": "Update service type",
     "btnAdding": "Adding…",
     "btnAddService": "Add service type",
+    "removeServiceLabel": "Remove service type {{name}}",
+    "removeServiceConfirm": "Remove \"{{name}}\"? If work records use it, it will be deactivated instead and those records won't change.",
+    "toastServiceDeleted": "Service type deleted.",
+    "toastServiceDeactivated": "Work records use this service type, so it was deactivated.",
+    "toastServiceRestored": "Service type restored.",
+    "inactiveListLabel": "Deactivated",
+    "btnRestoreService": "Restore",
     "perHourShort": "/hr"
   },
   "records": {

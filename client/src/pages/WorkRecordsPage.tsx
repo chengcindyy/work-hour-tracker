@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useWorkerSelection } from "@/_core/hooks/useWorkers";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -138,7 +138,7 @@ export default function WorkRecordsPage() {
     workRecords && filterShopId
       ? workRecords.filter(r => r.shopId === parseInt(filterShopId))
       : (workRecords ?? []);
-  const { data: serviceTypes } = trpc.serviceTypes.listByShop.useQuery(
+  const { data: allServiceTypes } = trpc.serviceTypes.listByShop.useQuery(
     selectedShopId && selectedWorkerId != null
       ? {
           shopId: parseInt(selectedShopId),
@@ -150,6 +150,21 @@ export default function WorkRecordsPage() {
       enabled: !!selectedShopId && selectedWorkerId != null,
     }
   );
+
+  // Hide deactivated services, except those the record being edited already uses
+  const serviceTypes = useMemo(() => {
+    const usedIds = new Set<number>(
+      editingRecord
+        ? [
+            editingRecord.serviceTypeId,
+            ...(editingRecord.lineItems ?? []).map(
+              (li: { serviceTypeId: number }) => li.serviceTypeId
+            ),
+          ]
+        : []
+    );
+    return allServiceTypes?.filter(st => st.isActive || usedIds.has(st.id));
+  }, [allServiceTypes, editingRecord]);
 
   const createRecordMutation = trpc.workRecords.create.useMutation();
   const updateRecordMutation = trpc.workRecords.update.useMutation();
