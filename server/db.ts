@@ -33,6 +33,10 @@ import {
   parseUserTimeZone,
   type UserTimeZone,
 } from "@shared/timeZones";
+import {
+  calculateCommissionPay,
+  getOriginalHourlyPay,
+} from "@shared/recordPay";
 import { toZonedTime } from "date-fns-tz";
 import { ENV } from "./_core/env";
 import {
@@ -747,12 +751,18 @@ export async function updateWorkRecord(
     updates.lineItems.length > 0 &&
     !isCommissionRecord
   ) {
+    // Services already on the record keep the rate they were logged with
     let hourlyTotal = 0;
+    const pricedItems: { serviceTypeId: number; hours: number; pay: number }[] =
+      [];
     for (const item of updates.lineItems) {
       const st = await getServiceTypeById(item.serviceTypeId);
       if (!st) throw new Error(`Service type ${item.serviceTypeId} not found`);
-      const pay = parseFloat(st.hourlyPay as any);
+      const pay =
+        getOriginalHourlyPay(record, item.serviceTypeId) ??
+        parseFloat(st.hourlyPay as any);
       hourlyTotal += item.hours * pay;
+      pricedItems.push({ ...item, pay });
     }
     updateData.totalEarnings = (hourlyTotal + tips).toString();
     updateData.serviceTypeId = null;
@@ -776,15 +786,12 @@ export async function updateWorkRecord(
     await db
       .delete(workRecordLineItems)
       .where(eq(workRecordLineItems.workRecordId, recordId));
-    for (const item of updates.lineItems) {
-      const st = await getServiceTypeById(item.serviceTypeId);
-      if (!st) throw new Error(`Service type ${item.serviceTypeId} not found`);
-      const pay = parseFloat(st.hourlyPay as any);
+    for (const item of pricedItems) {
       await db.insert(workRecordLineItems).values({
         workRecordId: recordId,
         serviceTypeId: item.serviceTypeId,
         hours: item.hours.toString(),
-        hourlyPay: pay.toString(),
+        hourlyPay: item.pay.toString(),
       });
     }
     return result[0];
@@ -796,9 +803,16 @@ export async function updateWorkRecord(
     updates.shopCommissionRate !== undefined
   ) {
     const serviceAmount = updates.serviceAmount;
-    const rate = updates.shopCommissionRate;
-    const shopCommissionAmount = serviceAmount * rate;
-    const totalEarnings = serviceAmount * (1 - rate) + tips;
+    // Keeps the commission rate the record was logged with
+    const { shopCommissionAmount, earningsBeforeTips } = calculateCommissionPay(
+      {
+        record,
+        shopId: updates.shopId ?? record.shopId,
+        serviceAmount,
+        currentRate: updates.shopCommissionRate,
+      }
+    );
+    const totalEarnings = earningsBeforeTips + tips;
     updateData.serviceAmount = serviceAmount.toString();
     updateData.shopCommissionAmount = shopCommissionAmount.toString();
     updateData.totalEarnings = totalEarnings.toString();
