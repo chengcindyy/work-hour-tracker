@@ -15,7 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -118,11 +120,17 @@ export default function WorkRecordsPage() {
     { enabled: selectedWorkerId != null }
   );
 
+  const activeShops = shops?.filter(s => s.isActive) ?? [];
+  const inactiveShops = shops?.filter(s => !s.isActive) ?? [];
+  // Hide deactivated shops, except the one the record being edited belongs to
+  const selectableShops =
+    shops?.filter(s => s.isActive || s.id === editingRecord?.shopId) ?? [];
+
   const noShopsForWorker =
     selectedWorkerId != null &&
     !shopsLoading &&
     shops !== undefined &&
-    shops.length === 0;
+    selectableShops.length === 0;
   const { data: workRecords, isLoading } = trpc.workRecords.list.useQuery(
     {
       workerId: selectedWorkerId ?? undefined,
@@ -266,7 +274,7 @@ export default function WorkRecordsPage() {
     } else {
       setEditingRecord(null);
       const defaultShopId =
-        shops && shops.length > 0 ? shops[0].id.toString() : "";
+        activeShops.length > 0 ? activeShops[0].id.toString() : "";
       setSelectedShopId(defaultShopId);
       setSelectedServiceTypeId("");
       setLineItems([{ serviceTypeId: "", hours: "" }]);
@@ -448,11 +456,21 @@ export default function WorkRecordsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("records.allShops")}</SelectItem>
-              {shops?.map(shop => (
+              {activeShops.map(shop => (
                 <SelectItem key={shop.id} value={shop.id.toString()}>
                   {shop.name}
                 </SelectItem>
               ))}
+              {inactiveShops.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>{t("shops.inactiveListLabel")}</SelectLabel>
+                  {inactiveShops.map(shop => (
+                    <SelectItem key={shop.id} value={shop.id.toString()}>
+                      {shop.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
             </SelectContent>
           </Select>
         </div>
@@ -793,7 +811,7 @@ export default function WorkRecordsPage() {
                   <SelectValue placeholder={t("records.selectShop")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {shops?.map(shop => (
+                  {selectableShops.map(shop => (
                     <SelectItem key={shop.id} value={shop.id.toString()}>
                       {shop.name}
                     </SelectItem>

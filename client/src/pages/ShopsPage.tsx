@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { TRPCClientError } from "@trpc/client";
 import { useWorkerSelection } from "@/_core/hooks/useWorkers";
 import { useAppPreferences } from "@/contexts/AppPreferencesContext";
 import { trpc } from "@/lib/trpc";
@@ -15,7 +16,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Edit2, Trash2, Plus, Store, DollarSign } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Edit2,
+  Trash2,
+  Plus,
+  Store,
+  DollarSign,
+} from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
@@ -58,6 +67,8 @@ export function ShopsManager({
     { workerId: selectedWorkerId! },
     { enabled: selectedWorkerId != null }
   );
+  const activeShops = shops?.filter(s => s.isActive) ?? [];
+  const inactiveShops = shops?.filter(s => !s.isActive) ?? [];
   const createShopMutation = trpc.shops.create.useMutation();
   const updateShopMutation = trpc.shops.update.useMutation();
   const deleteShopMutation = trpc.shops.delete.useMutation();
@@ -274,18 +285,44 @@ export function ShopsManager({
     }
   };
 
-  const handleDelete = async (shopId: number) => {
+  const handleSetShopActive = async (shopId: number, isActive: boolean) => {
     if (selectedWorkerId == null) return;
-    if (confirm(t("shops.deleteConfirm"))) {
-      try {
-        await deleteShopMutation.mutateAsync({
-          shopId,
-          workerId: selectedWorkerId,
-        });
-        toast.success(t("shops.toastShopDeleted"));
-        utils.shops.list.invalidate();
-      } catch {
+    try {
+      await updateShopMutation.mutateAsync({
+        shopId,
+        workerId: selectedWorkerId,
+        isActive,
+      });
+      toast.success(
+        isActive
+          ? t("shops.toastShopRestored")
+          : t("shops.toastShopDeactivated")
+      );
+      await utils.shops.list.invalidate();
+    } catch {
+      toast.error(t("shops.toastSaveFail"));
+    }
+  };
+
+  const handleDelete = async (shop: { id: number; isActive: boolean }) => {
+    if (selectedWorkerId == null) return;
+    if (!confirm(t("shops.deleteConfirm"))) return;
+    try {
+      await deleteShopMutation.mutateAsync({
+        shopId: shop.id,
+        workerId: selectedWorkerId,
+      });
+      toast.success(t("shops.toastShopDeleted"));
+      utils.shops.list.invalidate();
+    } catch (err) {
+      const hasRecords =
+        err instanceof TRPCClientError && err.data?.code === "CONFLICT";
+      if (!hasRecords) {
         toast.error(t("shops.toastDeleteFail"));
+      } else if (!shop.isActive) {
+        toast.error(t("shops.toastShopHasRecords"));
+      } else if (confirm(t("shops.deactivateInsteadConfirm"))) {
+        await handleSetShopActive(shop.id, false);
       }
     }
   };
@@ -390,6 +427,81 @@ export function ShopsManager({
     }
   };
 
+  const renderShopCard = (shop: NonNullable<typeof shops>[number]) => (
+    <Card key={shop.id} className="p-6 space-y-4">
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-3">
+          <Store className="w-8 h-8 text-primary opacity-60" />
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-semibold text-foreground">{shop.name}</h3>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-slate-500 text-white">
+                {(shop as any).payType === "commission"
+                  ? t("shops.payTypeCommission")
+                  : t("shops.payTypeHourly")}
+              </span>
+              {(shop as any).settlementType && (
+                <span className="text-xs px-2 py-0.5 rounded-full border border-blue-200 bg-blue-50 font-medium text-blue-700">
+                  {settlementBadgeForShop(shop)}
+                </span>
+              )}
+            </div>
+            {shop.description && (
+              <p className="text-sm text-muted-foreground mt-1">
+                {shop.description}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 pt-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleOpenRatesDialog(shop.id)}
+        >
+          <DollarSign className="w-4 h-4 mr-1" />
+          {(shop as any).payType === "commission"
+            ? t("shops.btnServiceTypes")
+            : t("shops.btnRates")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleOpenDialog(shop)}
+        >
+          <Edit2 className="w-4 h-4 mr-1" />
+          {t("shops.edit")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={updateShopMutation.isPending}
+          onClick={() => void handleSetShopActive(shop.id, !shop.isActive)}
+        >
+          {shop.isActive ? (
+            <Archive className="w-4 h-4 mr-1" />
+          ) : (
+            <ArchiveRestore className="w-4 h-4 mr-1" />
+          )}
+          {shop.isActive
+            ? t("shops.btnDeactivateShop")
+            : t("shops.btnRestoreShop")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void handleDelete(shop)}
+          className="text-destructive hover:text-destructive"
+        >
+          <Trash2 className="w-4 h-4 mr-1" />
+          {t("shops.delete")}
+        </Button>
+      </div>
+    </Card>
+  );
+
   return (
     <div className={variant === "embedded" ? "space-y-4" : "space-y-6"}>
       {/* Header and actions */}
@@ -427,70 +539,28 @@ export function ShopsManager({
               <div className="loading-spinner" />
             </div>
           ) : shops && shops.length > 0 ? (
-            <div className="grid-auto-fit">
-              {shops.map(shop => (
-                <Card key={shop.id} className="p-6 space-y-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <Store className="w-8 h-8 text-primary opacity-60" />
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-semibold text-foreground">
-                            {shop.name}
-                          </h3>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-500 text-white">
-                            {(shop as any).payType === "commission"
-                              ? t("shops.payTypeCommission")
-                              : t("shops.payTypeHourly")}
-                          </span>
-                          {(shop as any).settlementType && (
-                            <span className="text-xs px-2 py-0.5 rounded-full border border-blue-200 bg-blue-50 font-medium text-blue-700">
-                              {settlementBadgeForShop(shop)}
-                            </span>
-                          )}
-                        </div>
-                        {shop.description && (
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {shop.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
+            <div className="space-y-6">
+              {activeShops.length > 0 && (
+                <div className="grid-auto-fit">
+                  {activeShops.map(renderShopCard)}
+                </div>
+              )}
+              {/* Deactivated shops, kept because old records belong to them */}
+              {inactiveShops.length > 0 && (
+                <section className="space-y-3">
+                  <div>
+                    <h2 className="font-semibold text-foreground">
+                      {t("shops.inactiveListLabel")}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {t("shops.inactiveShopsHint")}
+                    </p>
                   </div>
-
-                  <div className="flex gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenRatesDialog(shop.id)}
-                      className="flex-1"
-                    >
-                      <DollarSign className="w-4 h-4 mr-1" />
-                      {(shop as any).payType === "commission"
-                        ? t("shops.btnServiceTypes")
-                        : t("shops.btnRates")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenDialog(shop)}
-                      className="flex-1"
-                    >
-                      <Edit2 className="w-4 h-4 mr-1" />
-                      {t("shops.edit")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDelete(shop.id)}
-                      className="flex-1 text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4 mr-1" />
-                      {t("shops.delete")}
-                    </Button>
+                  <div className="grid-auto-fit">
+                    {inactiveShops.map(renderShopCard)}
                   </div>
-                </Card>
-              ))}
+                </section>
+              )}
             </div>
           ) : (
             <Card className="p-12">
