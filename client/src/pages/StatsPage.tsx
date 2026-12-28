@@ -50,7 +50,8 @@ export default function StatsPage() {
   const [selectedYear, setSelectedYear] = useState(zoneNow.year.toString());
   const [selectedMonth, setSelectedMonth] = useState(zoneNow.month.toString());
   const [selectedShopIds, setSelectedShopIds] = useState<number[]>([]);
-  const [selectedPeriod, setSelectedPeriod] = useState<{
+  // The period the user picked; until then the current one is shown
+  const [pickedPeriod, setPickedPeriod] = useState<{
     startDate: string;
     endDate: string;
     label: string;
@@ -79,7 +80,7 @@ export default function StatsPage() {
   // Reset shop filter and settlement period when the member changes
   useEffect(() => {
     setSelectedShopIds([]);
-    setSelectedPeriod(null);
+    setPickedPeriod(null);
   }, [selectedWorkerId]);
 
   const { data: shops } = trpc.shops.list.useQuery(
@@ -113,6 +114,15 @@ export default function StatsPage() {
         !!selectedWorkerId,
     }
   );
+
+  const todayYmd = appTime.todayYmd();
+  const isCurrentPeriod = (p: { startDate: string; endDate: string }) =>
+    p.startDate <= todayYmd && todayYmd <= p.endDate;
+  const selectedPeriod =
+    pickedPeriod ??
+    (selectedShopIds.length > 0
+      ? settlementPeriods?.find(isCurrentPeriod)
+      : undefined);
 
   const { data: settlementStats } = trpc.stats.byDateRange.useQuery(
     {
@@ -246,7 +256,6 @@ export default function StatsPage() {
   // Settlement periods can be checked ahead of time, so offer next year too
   if (viewMode === "settlement") years.unshift(zoneNow.year + 1);
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
-  const todayYmd = appTime.todayYmd();
 
   return (
     <div className="space-y-6">
@@ -273,7 +282,7 @@ export default function StatsPage() {
           // Next year is only offered for settlement periods
           if (v !== "settlement" && parseInt(selectedYear) > zoneNow.year) {
             setSelectedYear(zoneNow.year.toString());
-            setSelectedPeriod(null);
+            setPickedPeriod(null);
           }
         }}
       >
@@ -296,7 +305,7 @@ export default function StatsPage() {
                 value={selectedYear}
                 onValueChange={v => {
                   setSelectedYear(v);
-                  setSelectedPeriod(null);
+                  setPickedPeriod(null);
                 }}
               >
                 <SelectTrigger className="w-32">
@@ -427,7 +436,7 @@ export default function StatsPage() {
                       <Checkbox
                         checked={selectedShopIds.includes(shop.id)}
                         onCheckedChange={checked => {
-                          setSelectedPeriod(null);
+                          setPickedPeriod(null);
                           setSelectedShopIds(prev =>
                             checked
                               ? [...prev, shop.id]
@@ -446,7 +455,7 @@ export default function StatsPage() {
                     className="w-full mt-2"
                     onClick={() => {
                       setSelectedShopIds([]);
-                      setSelectedPeriod(null);
+                      setPickedPeriod(null);
                     }}
                   >
                     {t("stats.clearSelection")}
@@ -471,7 +480,7 @@ export default function StatsPage() {
                   const p = settlementPeriods?.find(
                     x => `${x.startDate}_${x.endDate}` === v
                   );
-                  setSelectedPeriod(p ?? null);
+                  setPickedPeriod(p ?? null);
                 }}
                 disabled={selectedShopIds.length === 0}
               >
@@ -492,25 +501,21 @@ export default function StatsPage() {
                     left: 10,
                   }}
                 >
-                  {settlementPeriods?.map(p => {
-                    const isCurrent =
-                      p.startDate <= todayYmd && todayYmd <= p.endDate;
-                    return (
-                      <SelectItem
-                        key={`${p.startDate}_${p.endDate}`}
-                        value={`${p.startDate}_${p.endDate}`}
-                      >
-                        {isCurrent ? (
-                          <span className="flex items-center gap-2 font-semibold">
-                            {p.label}
-                            <Badge>{t("stats.currentPeriod")}</Badge>
-                          </span>
-                        ) : (
-                          p.label
-                        )}
-                      </SelectItem>
-                    );
-                  })}
+                  {settlementPeriods?.map(p => (
+                    <SelectItem
+                      key={`${p.startDate}_${p.endDate}`}
+                      value={`${p.startDate}_${p.endDate}`}
+                    >
+                      {isCurrentPeriod(p) ? (
+                        <span className="flex items-center gap-2 font-semibold">
+                          {p.label}
+                          <Badge>{t("stats.currentPeriod")}</Badge>
+                        </span>
+                      ) : (
+                        p.label
+                      )}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
