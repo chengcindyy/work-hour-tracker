@@ -319,6 +319,13 @@
     "btnUpdateService": "更新服務類型",
     "btnAdding": "新增中...",
     "btnAddService": "新增服務類型",
+    "removeServiceLabel": "移除服務類型 {{name}}",
+    "removeServiceConfirm": "確定要移除「{{name}}」嗎？如果已有工時紀錄使用，會改為停用，舊紀錄不受影響。",
+    "toastServiceDeleted": "服務類型已刪除",
+    "toastServiceDeactivated": "已有工時紀錄使用，服務類型已改為停用",
+    "toastServiceRestored": "服務類型已恢復",
+    "inactiveListLabel": "已停用",
+    "btnRestoreService": "恢復",
     "perHourShort": "/小時"
   },
   "records": {

@@ -80,6 +80,9 @@ export function ShopsManager({
   );
   const createServiceTypeMutation = trpc.serviceTypes.create.useMutation();
   const updateServiceTypeMutation = trpc.serviceTypes.update.useMutation();
+  const deleteServiceTypeMutation = trpc.serviceTypes.delete.useMutation();
+  const activeServiceTypes = serviceTypes?.filter(st => st.isActive) ?? [];
+  const inactiveServiceTypes = serviceTypes?.filter(st => !st.isActive) ?? [];
 
   const settlementBadgeForShop = (shop: any) => {
     const st = shop.settlementType;
@@ -348,6 +351,40 @@ export function ShopsManager({
 
       setRatesFormData({ name: "", hourlyPay: "", description: "" });
       setEditingServiceTypeId(null);
+    } catch {
+      toast.error(t("shops.toastSaveFail"));
+    }
+  };
+
+  const handleRemoveServiceType = async (st: { id: number; name: string }) => {
+    if (!confirm(t("shops.removeServiceConfirm", { name: st.name }))) return;
+    try {
+      const { result } = await deleteServiceTypeMutation.mutateAsync({
+        serviceTypeId: st.id,
+      });
+      toast.success(
+        result === "deactivated"
+          ? t("shops.toastServiceDeactivated")
+          : t("shops.toastServiceDeleted")
+      );
+      if (editingServiceTypeId === st.id) {
+        setRatesFormData({ name: "", hourlyPay: "", description: "" });
+        setEditingServiceTypeId(null);
+      }
+      await utils.serviceTypes.listByShop.invalidate();
+    } catch {
+      toast.error(t("shops.toastDeleteFail"));
+    }
+  };
+
+  const handleRestoreServiceType = async (serviceTypeId: number) => {
+    try {
+      await updateServiceTypeMutation.mutateAsync({
+        serviceTypeId,
+        isActive: true,
+      });
+      toast.success(t("shops.toastServiceRestored"));
+      await utils.serviceTypes.listByShop.invalidate();
     } catch {
       toast.error(t("shops.toastSaveFail"));
     }
@@ -725,9 +762,9 @@ export function ShopsManager({
               <label className="form-label">
                 {t("shops.existingListLabel")}
               </label>
-              {serviceTypes && serviceTypes.length > 0 ? (
+              {activeServiceTypes.length > 0 ? (
                 <ul className="rounded-md border border-input bg-muted/30 p-3 space-y-2">
-                  {serviceTypes.map(st => (
+                  {activeServiceTypes.map(st => (
                     <li
                       key={st.id}
                       className="flex justify-between items-center text-sm cursor-pointer hover:bg-muted/60 rounded px-2 py-1"
@@ -743,15 +780,33 @@ export function ShopsManager({
                         });
                       }}
                     >
-                      <span className="font-medium text-foreground">
+                      <span className="font-medium text-foreground min-w-0 break-words">
                         {st.name}
                       </span>
-                      {!isRatesDialogCommission && (
-                        <span className="text-muted-foreground">
-                          {formatCurrency(parseFloat(st.hourlyPay as string))}
-                          {t("shops.perHourShort")}
-                        </span>
-                      )}
+                      <span className="flex items-center gap-1 shrink-0">
+                        {!isRatesDialogCommission && (
+                          <span className="text-muted-foreground">
+                            {formatCurrency(parseFloat(st.hourlyPay as string))}
+                            {t("shops.perHourShort")}
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label={t("shops.removeServiceLabel", {
+                            name: st.name,
+                          })}
+                          disabled={deleteServiceTypeMutation.isPending}
+                          onClick={e => {
+                            e.stopPropagation();
+                            void handleRemoveServiceType(st);
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -761,6 +816,36 @@ export function ShopsManager({
                 </p>
               )}
             </div>
+
+            {/* Deactivated service types, kept because work records use them */}
+            {inactiveServiceTypes.length > 0 && (
+              <div className="form-group">
+                <label className="form-label">
+                  {t("shops.inactiveListLabel")}
+                </label>
+                <ul className="rounded-md border border-input p-3 space-y-2">
+                  {inactiveServiceTypes.map(st => (
+                    <li
+                      key={st.id}
+                      className="flex justify-between items-center gap-2 text-sm px-2"
+                    >
+                      <span className="text-muted-foreground min-w-0 break-words">
+                        {st.name}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={updateServiceTypeMutation.isPending}
+                        onClick={() => void handleRestoreServiceType(st.id)}
+                      >
+                        {t("shops.btnRestoreService")}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Add / edit service type form */}
             <div className="form-group">

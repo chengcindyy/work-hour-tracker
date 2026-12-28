@@ -47,7 +47,11 @@ describe("service type ownership", () => {
       id: OWN_SERVICE,
     });
     await caller().serviceTypes.update({ ...id, hourlyPay: 35 });
-    await caller().serviceTypes.delete(id);
+    vi.mocked(db.deleteServiceType).mockResolvedValue("deactivated");
+    expect(await caller().serviceTypes.delete(id)).toEqual({
+      success: true,
+      result: "deactivated",
+    });
     expect(db.updateServiceType).toHaveBeenCalledOnce();
     expect(db.deleteServiceType).toHaveBeenCalledWith(OWN_SERVICE);
   });
