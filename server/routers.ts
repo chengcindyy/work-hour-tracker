@@ -22,6 +22,7 @@ import {
   deleteShop,
   getShopServiceTypes,
   getServiceTypeById,
+  getServiceTypeByIdForUser,
   createServiceType,
   updateServiceType,
   deleteServiceType,
@@ -71,6 +72,18 @@ function toPublicNotificationSettings(
     createdAt: settings.createdAt,
     updatedAt: settings.updatedAt,
   };
+}
+
+/** Same error for missing and not owned, so ids of other accounts aren't revealed */
+async function requireOwnServiceType(serviceTypeId: number, userId: number) {
+  const serviceType = await getServiceTypeByIdForUser(serviceTypeId, userId);
+  if (!serviceType) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Service type not found",
+    });
+  }
+  return serviceType;
 }
 
 export const appRouter = router({
@@ -377,8 +390,12 @@ export const appRouter = router({
 
     get: protectedProcedure
       .input(z.object({ serviceTypeId: z.number() }))
-      .query(({ input }) => {
-        return getServiceTypeById(input.serviceTypeId);
+      .query(async ({ ctx, input }) => {
+        // null rather than undefined: a query result must not be undefined
+        return (
+          (await getServiceTypeByIdForUser(input.serviceTypeId, ctx.user.id)) ??
+          null
+        );
       }),
 
     create: protectedProcedure
@@ -430,13 +447,7 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ ctx, input }) => {
-        const serviceType = await getServiceTypeById(input.serviceTypeId);
-        if (!serviceType) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Service type not found",
-          });
-        }
+        await requireOwnServiceType(input.serviceTypeId, ctx.user.id);
         if (input.hourlyPay !== undefined && input.hourlyPay < 0) {
           throw new TRPCError({
             code: "BAD_REQUEST",
@@ -454,14 +465,8 @@ export const appRouter = router({
 
     delete: protectedProcedure
       .input(z.object({ serviceTypeId: z.number() }))
-      .mutation(async ({ input }) => {
-        const serviceType = await getServiceTypeById(input.serviceTypeId);
-        if (!serviceType) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Service type not found",
-          });
-        }
+      .mutation(async ({ ctx, input }) => {
+        await requireOwnServiceType(input.serviceTypeId, ctx.user.id);
 
         await deleteServiceType(input.serviceTypeId);
         return { success: true };
@@ -556,12 +561,7 @@ export const appRouter = router({
             });
           }
           for (const item of input.lineItems) {
-            const st = await getServiceTypeById(item.serviceTypeId);
-            if (!st)
-              throw new TRPCError({
-                code: "NOT_FOUND",
-                message: `Service type ${item.serviceTypeId} not found`,
-              });
+            await requireOwnServiceType(item.serviceTypeId, ctx.user.id);
           }
           return createWorkRecord(
             ctx.user.id,
@@ -586,13 +586,7 @@ export const appRouter = router({
               message: "Commission pay requires a service type",
             });
           }
-          const serviceType = await getServiceTypeById(input.serviceTypeId);
-          if (!serviceType) {
-            throw new TRPCError({
-              code: "NOT_FOUND",
-              message: "Service type not found",
-            });
-          }
+          await requireOwnServiceType(input.serviceTypeId, ctx.user.id);
           const rate = parseFloat((shop as any).shopCommissionRate as any);
           if (isNaN(rate) || rate < 0 || rate > 1) {
             throw new TRPCError({
@@ -660,6 +654,31 @@ export const appRouter = router({
 
         if (input.workerId !== undefined) {
           await assertWorkerBelongsToUser(input.workerId, ctx.user.id);
+        }
+
+        // Only check what changes: the form resends the record's saved shop and
+        // services, which must stay editable even if they were deleted since
+        if (input.shopId !== undefined && input.shopId !== record.shopId) {
+          const shop = await getShopByIdForUser(input.shopId, ctx.user.id);
+          if (!shop) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Shop not found",
+            });
+          }
+        }
+        const savedServiceTypeIds = new Set([
+          record.serviceTypeId,
+          ...(record.lineItems ?? []).map(li => li.serviceTypeId),
+        ]);
+        const inputServiceTypeIds = [
+          ...(input.serviceTypeId !== undefined ? [input.serviceTypeId] : []),
+          ...(input.lineItems ?? []).map(li => li.serviceTypeId),
+        ];
+        for (const id of inputServiceTypeIds) {
+          if (!savedServiceTypeIds.has(id)) {
+            await requireOwnServiceType(id, ctx.user.id);
+          }
         }
 
         const updates: Parameters<typeof updateWorkRecord>[2] = {

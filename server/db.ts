@@ -458,6 +458,26 @@ export async function getServiceTypeById(
   return result.length > 0 ? result[0] : undefined;
 }
 
+/** A service type, only if it belongs to one of the user's members (archived ones included) */
+export async function getServiceTypeByIdForUser(
+  serviceTypeId: number,
+  userId: number
+): Promise<ServiceType | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db
+    .select({ serviceType: serviceTypes })
+    .from(serviceTypes)
+    .innerJoin(workers, eq(serviceTypes.workerId, workers.id))
+    .where(
+      and(eq(serviceTypes.id, serviceTypeId), eq(workers.ownerUserId, userId))
+    )
+    .limit(1);
+
+  return result[0]?.serviceType;
+}
+
 export async function createServiceType(
   shopId: number,
   workerId: number,
